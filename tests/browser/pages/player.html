@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Player</title>
+<!-- The frame of frames.html: an HLS player through MSE, with the playlist and the segment from c.localhost. The
+     playlist URL has the shape of a real player (path with no ending, `.m3u8` only in the query, sent as image/jpeg). The
+     thumbnail request to f.localhost is the control: the popup must not list that site. -->
+<video title="HLS in a frame" width="640" height="360" muted loop></video>
+<script>
+const media = location.origin.replace('//b.', '//c.') + '/media/';
+const v = document.querySelector('video');
+const ms = new MediaSource();
+v.src = URL.createObjectURL(ms);
+ms.addEventListener('sourceopen', async () => {
+  fetch(location.origin.replace('//b.', '//f.') + '/sprites/Xq7/Lm2Kd9/sprite.vtt');
+  const list = await (await fetch(location.origin.replace('//b.', '//c.') + '/cdns/Ab3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1yZ?t.m3u8&v.m3u8')).text();
+  const seg = list.split('\n').find((l) => l && !l.startsWith('#'));
+  const sb = ms.addSourceBuffer('video/webm; codecs="vp8"');
+  sb.addEventListener('updateend', () => { ms.endOfStream(); v.play(); }, { once: true });
+  sb.appendBuffer(await (await fetch(media + seg)).arrayBuffer());
+});
+</script>

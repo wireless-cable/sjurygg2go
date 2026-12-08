@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "sjurygg2go test: another extension ID",
+  "version": "1.0",
+  "description": "IT-HST-004: an extension with another ID asks for the sjurygg2go host. IT-ARC-004 control: an unknown manifest key gives a warning.",
+  "permissions": ["nativeMessaging"],
+  "background": { "service_worker": "bg.js", "scripts": ["bg.js"] },
+  "browser_specific_settings": { "gecko": { "id": "other@sjurygg2go.test" } },
+  "b2tv_unknown_key": true
+}

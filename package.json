@@ -1,0 +1,21 @@
+{
+  "name": "sjurygg2go",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=23.6.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test 'extension/test/*.test.mjs'",
+    "build": "node extension/build.mjs"
+  },
+  "devDependencies": {
+    "chrome-types": "0.1.468",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "web-ext": "10.8.0"
+  }
+}

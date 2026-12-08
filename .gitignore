@@ -1,0 +1,6 @@
+*.md.tmp
+*.swp
+node_modules/
+/web-ext-artifacts/
+extension/dist/
+host/target/

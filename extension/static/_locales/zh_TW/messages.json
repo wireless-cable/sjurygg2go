@@ -1,0 +1,620 @@
+{
+  "appName": {
+    "message": "sjurygg2go"
+  },
+  "appDescription": {
+    "message": "將網頁的影片投放到電視。"
+  },
+  "settings": {
+    "message": "設定"
+  },
+  "thisTabOnly": {
+    "message": "$ARG$ · 僅限此分頁",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "videosOnPage": {
+    "message": "此頁面上的影片"
+  },
+  "castTo": {
+    "message": "投放到"
+  },
+  "selectDevice": {
+    "message": "選擇裝置即開始投放"
+  },
+  "selectDeviceCapture": {
+    "message": "選擇裝置即開始擷取"
+  },
+  "kindHls": {
+    "message": "HLS"
+  },
+  "kindDash": {
+    "message": "DASH"
+  },
+  "kindMp4": {
+    "message": "MP4 檔案"
+  },
+  "kindWebm": {
+    "message": "WebM 檔案"
+  },
+  "kindFile": {
+    "message": "影片檔案"
+  },
+  "kindYoutube": {
+    "message": "YouTube"
+  },
+  "live": {
+    "message": "直播"
+  },
+  "liveBadge": {
+    "message": "直播"
+  },
+  "srcCapture": {
+    "message": "沒有串流網址 · 僅能擷取分頁"
+  },
+  "srcBeforeClick": {
+    "message": "串流網址在您點擊前已載入 · 僅能擷取"
+  },
+  "srcDrm": {
+    "message": "受 DRM 保護 · 無法投放"
+  },
+  "srcNone": {
+    "message": "沒有可用的網址 · 無法投放"
+  },
+  "drmNote": {
+    "message": "此影片使用 DRM。只有網站自己的播放器能解碼，所以 sjurygg2go 無法投放。擷取也無法使用：瀏覽器會把 DRM 影片顯示為黑畫面。"
+  },
+  "captureTitle": {
+    "message": "最後手段：擷取分頁"
+  },
+  "captureText": {
+    "message": "此影片沒有能在電視上播放的網址，所以 sjurygg2go 只能擷取分頁中的影片。限制："
+  },
+  "captureLimitDelay": {
+    "message": "電視上會延遲數秒"
+  },
+  "captureLimitSeek": {
+    "message": "無法跳轉"
+  },
+  "captureLimitTab": {
+    "message": "請保持此分頁開啟：關閉分頁會停止投放"
+  },
+  "captureLimitCpu": {
+    "message": "編碼影片會使用 CPU"
+  },
+  "beforeClickText": {
+    "message": "頁面在您點擊 sjurygg2go 之前就載入了串流網址，所以 sjurygg2go 沒有看到。請允許 $ARG$，然後重新載入頁面。之後 sjurygg2go 會直接投放串流，可跳轉且沒有延遲。",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowAndReload": {
+    "message": "允許 $ARG$ 並重新載入",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "captureOr": {
+    "message": "或立即以擷取分頁投放（限制：延遲、無法跳轉）。"
+  },
+  "allowForMenu": {
+    "message": "允許 $ARG$ 使用右鍵選單 ›",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedTitle": {
+    "message": "已允許 $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedText": {
+    "message": "請重新載入頁面，讓 sjurygg2go 從一開始就看到串流網址。右鍵選單現在也能在此網站使用。"
+  },
+  "reloadPage": {
+    "message": "重新載入頁面"
+  },
+  "reloadNote": {
+    "message": "重新載入會停止分頁中的影片。影片會從頭或從網站儲存的位置重新開始。"
+  },
+  "allowDenied": {
+    "message": "瀏覽器沒有允許存取 $ARG$。",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "privateTitle": {
+    "message": "在私密視窗中已關閉"
+  },
+  "privateText": {
+    "message": "sjurygg2go 不會從私密視窗投放。若要允許，請在「設定」中開啟「從私密視窗投放」。"
+  },
+  "openSettings": {
+    "message": "開啟設定"
+  },
+  "privateNote": {
+    "message": "Firefox 還需要在擴充套件頁面（about:addons）開啟「在私密視窗中執行」。Vivaldi 需要開啟「允許在私密模式」（vivaldi://extensions）。Chrome 需要在 chrome://extensions 允許在無痕模式下執行。"
+  },
+  "noVideoTitle": {
+    "message": "此頁面上沒有影片"
+  },
+  "noVideoText": {
+    "message": "sjurygg2go 會尋找 <video> 元素和串流網址。此頁面目前沒有。請先在頁面中播放影片，然後再開啟此視窗。"
+  },
+  "searchAgain": {
+    "message": "重新搜尋頁面"
+  },
+  "noAccessTitle": {
+    "message": "sjurygg2go 無法讀取此頁面"
+  },
+  "noAccessText": {
+    "message": "瀏覽器不允許擴充套件讀取此頁面，例如瀏覽器的設定頁面或附加元件商店。"
+  },
+  "noDeviceTitle": {
+    "message": "找不到裝置"
+  },
+  "noDeviceText": {
+    "message": "請確認電視已開啟並在同一個網路中。防火牆可能會阻擋探索（mDNS，連接埠 5353/udp）。"
+  },
+  "protoGooglecast": {
+    "message": "Google Cast"
+  },
+  "protoFcast": {
+    "message": "FCast"
+  },
+  "withPlaying": {
+    "message": "$ARG$ · 播放中",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuCastTo": {
+    "message": "將影片投放到"
+  },
+  "menuNoDevice": {
+    "message": "將影片投放到（找不到裝置）"
+  },
+  "menuAllowFirst": {
+    "message": "將影片投放到（請先允許此網站）"
+  },
+  "menuDrm": {
+    "message": "將影片投放到（DRM，無法投放）"
+  },
+  "menuOffPrivate": {
+    "message": "將影片投放到（在私密視窗中已關閉）"
+  },
+  "welcomeTitle": {
+    "message": "歡迎使用 sjurygg2go"
+  },
+  "welcomeLead": {
+    "message": "將網頁的影片投放到電視。頁面、瀏覽器和電腦都能照常使用。"
+  },
+  "stepSites": {
+    "message": "sjurygg2go 可以在哪裡尋找影片？"
+  },
+  "perSite": {
+    "message": "僅限我允許的網站"
+  },
+  "recommended": {
+    "message": "建議"
+  },
+  "perSiteText": {
+    "message": "點擊工具列按鈕即可存取目前的分頁，不需重新載入。若要使用右鍵選單，請允許網站一次，然後重新載入。sjurygg2go 不會讀取其他網站。"
+  },
+  "allSites": {
+    "message": "所有網站"
+  },
+  "allSitesText": {
+    "message": "彈出視窗和選單會立即在每個網站上運作，不需重新載入。sjurygg2go 可以讀取您開啟的每個頁面。在您投放之前，它不會傳送任何資料。"
+  },
+  "changeLater": {
+    "message": "之後可在「設定 › 網站存取」中變更。"
+  },
+  "allSitesDenied": {
+    "message": "瀏覽器沒有允許存取所有網站。模式維持「僅限我允許的網站」。"
+  },
+  "stepPrivate": {
+    "message": "私密視窗"
+  },
+  "privateToggle": {
+    "message": "從私密視窗投放"
+  },
+  "privateToggleText": {
+    "message": "預設為關閉。開啟後，sjurygg2go 會把投放影片的網站 Cookie 交給此電腦上的 sjuryggd，且僅限該影片。資料不會傳到其他電腦，投放結束後 sjuryggd 不會保留副本。"
+  },
+  "privateBrowserNote": {
+    "message": "瀏覽器也必須允許擴充套件在私密視窗中執行（Firefox：about:addons。Vivaldi：vivaldi://extensions。Chrome：chrome://extensions）。"
+  },
+  "stepCheck": {
+    "message": "檢查連線"
+  },
+  "checkHost": {
+    "message": "瀏覽器主機程式"
+  },
+  "checkDaemon": {
+    "message": "sjuryggd"
+  },
+  "checkDevices": {
+    "message": "裝置"
+  },
+  "howTo": {
+    "message": "如何投放"
+  },
+  "howToolbar": {
+    "message": "工具列按鈕"
+  },
+  "howToolbarText": {
+    "message": "點擊 sjurygg2go 圖示，選擇影片，再選擇裝置。"
+  },
+  "howMenu": {
+    "message": "右鍵選單"
+  },
+  "howMenuText": {
+    "message": "在影片上按右鍵 › 將影片投放到 › 裝置。"
+  },
+  "done": {
+    "message": "完成"
+  },
+  "settingsTitle": {
+    "message": "sjurygg2go 設定"
+  },
+  "siteAccess": {
+    "message": "網站存取"
+  },
+  "perSiteHint": {
+    "message": "點擊工具列：立即存取此分頁。右鍵選單：允許網站一次"
+  },
+  "allSitesHint": {
+    "message": "瀏覽器會詢問一次是否允許存取所有網站"
+  },
+  "allowedSites": {
+    "message": "已允許的網站（$ARG$）",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "noAllowedSites": {
+    "message": "尚未允許任何網站。"
+  },
+  "remove": {
+    "message": "移除"
+  },
+  "removeSite": {
+    "message": "移除 $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "privacy": {
+    "message": "隱私"
+  },
+  "privateHint": {
+    "message": "網站 Cookie 只會傳給此電腦上的 sjuryggd，且僅限投放的影片"
+  },
+  "normalWindows": {
+    "message": "一般視窗"
+  },
+  "normalHint": {
+    "message": "投放影片的網站 Cookie 只會傳給此電腦上的 sjuryggd。沒有開關"
+  },
+  "always": {
+    "message": "一律"
+  },
+  "casting": {
+    "message": "投放"
+  },
+  "onStop": {
+    "message": "投放停止時"
+  },
+  "onStopHint": {
+    "message": "分頁中的影片會跳到電視的播放位置"
+  },
+  "onStopPlayOn": {
+    "message": "從電視的播放位置繼續播放"
+  },
+  "onStopStayPaused": {
+    "message": "在電視的播放位置保持暫停"
+  },
+  "subtitlesDefault": {
+    "message": "預設字幕軌"
+  },
+  "subOff": {
+    "message": "關閉"
+  },
+  "subPage": {
+    "message": "頁面的字幕軌"
+  },
+  "allowCapture": {
+    "message": "允許以擷取分頁作為最後手段"
+  },
+  "allowCaptureHint": {
+    "message": "會延遲、無法跳轉、分頁須保持開啟、耗用 CPU"
+  },
+  "connection": {
+    "message": "連線"
+  },
+  "sjuryggSettings": {
+    "message": "sjurygg 設定"
+  },
+  "sjuryggSettingsHint": {
+    "message": "裝置、轉檔、通知：由 sjuryggd 保存"
+  },
+  "open": {
+    "message": "開啟"
+  },
+  "castsLabel": {
+    "message": "正在投放"
+  },
+  "copy": {
+    "message": "複製"
+  },
+  "copied": {
+    "message": "已複製"
+  },
+  "copyFailed": {
+    "message": "請選取文字後複製"
+  },
+  "tryAgain": {
+    "message": "再試一次"
+  },
+  "hostMissingTitle": {
+    "message": "找不到 sjurygg2go 主機程式"
+  },
+  "hostMissingText": {
+    "message": "沒有瀏覽器主機程式，擴充功能就無法連到 sjurygg。請在 sjurygg2go 原始碼資料夾中建置主機程式，並為這個瀏覽器安裝："
+  },
+  "hostMissingNote": {
+    "message": "安裝會寫入 $ARG$。然後按「再試一次」。",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "noDaemonTitle": {
+    "message": "sjurygg 沒有回應"
+  },
+  "noDaemonText": {
+    "message": "主機程式正在執行，但 sjurygg 服務（sjuryggd）沒有回應。請啟動它："
+  },
+  "noDaemonNote": {
+    "message": "sjurygg 來自它的原始碼儲存庫 github.com/wireless-cable/sjurygg-cast。它的 install.sh 會把 sjuryggd 放到 ~/.local/bin，並安裝它的 D-Bus 服務檔。有了這個檔案，D-Bus 會自動啟動 sjuryggd。"
+  },
+  "noBusTitle": {
+    "message": "沒有 D-Bus 工作階段匯流排"
+  },
+  "noBusText": {
+    "message": "主機程式無法連到 D-Bus 工作階段匯流排，所以無法連到 sjuryggd。請在桌面工作階段中啟動瀏覽器。"
+  },
+  "checking": {
+    "message": "檢查中…"
+  },
+  "checkFound": {
+    "message": "已找到"
+  },
+  "checkMissing": {
+    "message": "找不到"
+  },
+  "checkNotChecked": {
+    "message": "未檢查"
+  },
+  "checkAnswers": {
+    "message": "有回應"
+  },
+  "checkNoAnswer": {
+    "message": "沒有回應"
+  },
+  "checkDevicesFound": {
+    "message": "找到 $ARG$ 台",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchDevices": {
+    "message": "再搜尋一次"
+  },
+  "searchDone": {
+    "message": "裝置清單已是最新。"
+  },
+  "castSending": {
+    "message": "正在傳送到 $ARG$…",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castStarted": {
+    "message": "sjurygg 正在投放到 $ARG$。",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castQueued": {
+    "message": "已加入 $ARG$ 的佇列。",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNoYoutube": {
+    "message": "目前還不能投放 YouTube 影片。這個版本的 sjurygg 無法投放 YouTube 影片。"
+  },
+  "errNoCapture": {
+    "message": "目前還不能擷取分頁。sjurygg2go 無法投放這部影片。"
+  },
+  "errUnsupported": {
+    "message": "這個版本的 sjurygg 還不能投放網頁中的影片，sjurygg 更新後才會支援。sjurygg 已開始的投放會顯示在這裡。"
+  },
+  "errUnknownDevice": {
+    "message": "sjurygg 目前找不到這台裝置。請按「再搜尋一次」。"
+  },
+  "errUnknownSession": {
+    "message": "這次投放已結束。"
+  },
+  "errOldDaemon": {
+    "message": "sjuryggd 版本太舊，無法進行這次投放。請用 pkill -x sjuryggd 停止它，然後再投放一次：新的 sjuryggd 會自動啟動。這也會停止 sjurygg 的其他所有投放。"
+  },
+  "errNoVideo": {
+    "message": "sjurygg2go 無法投放這部影片。"
+  },
+  "errConnectFailed": {
+    "message": "sjurygg 無法連線到電視。請確認電視已開啟，然後再投放一次。"
+  },
+  "errKeyChanged": {
+    "message": "電視有新的金鑰，sjurygg 不信任它。如果您重新安裝了電視 App，請執行：$CMD$，然後再投放一次。如果沒有，可能有其他裝置假冒這台電視：這時請不要執行這個指令。",
+    "placeholders": {
+      "cmd": {
+        "content": "$1"
+      }
+    }
+  },
+  "errOther": {
+    "message": "sjurygg：$ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castingTo": {
+    "message": "正在投放到 $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "seek": {
+    "message": "播放位置"
+  },
+  "pause": {
+    "message": "暫停"
+  },
+  "resume": {
+    "message": "繼續播放"
+  },
+  "stop": {
+    "message": "停止"
+  },
+  "volume": {
+    "message": "音量"
+  },
+  "subtitles": {
+    "message": "字幕"
+  },
+  "hostExitedTitle": {
+    "message": "sjurygg2go 主機程式已停止"
+  },
+  "hostExitedText": {
+    "message": "瀏覽器已啟動主機程式，但主機程式停止了。請按「再試一次」重新啟動。"
+  },
+  "checkStopped": {
+    "message": "已停止"
+  },
+  "details": {
+    "message": "詳細資訊"
+  },
+  "aDevice": {
+    "message": "一台裝置"
+  },
+  "moreHostsText": {
+    "message": "此頁面的影片來自："
+  },
+  "allowMore": {
+    "message": "也允許這些網站"
+  },
+  "allowedMoreTitle": {
+    "message": "已允許：$ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedMoreText": {
+    "message": "請重新載入頁面，讓 sjurygg2go 找到這些網站框架中的影片。如果視窗之後又顯示另一個網站，也請允許它。"
+  },
+  "castAnother": {
+    "message": "投放此頁面的其他影片"
+  },
+  "castNotePlayOn": {
+    "message": "分頁中的影片已暫停。停止投放後，會從電視的播放位置繼續播放。"
+  },
+  "castNoteStayPaused": {
+    "message": "分頁中的影片已暫停。停止投放後，會跳到電視的播放位置，並保持暫停。"
+  },
+  "busyTitle": {
+    "message": "$ARG$ 正在播放",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "busyText": {
+    "message": "電視正在播放 $ITEM$。要如何處理「$TITLE$」？",
+    "placeholders": {
+      "item": {
+        "content": "$1"
+      },
+      "title": {
+        "content": "$2"
+      }
+    }
+  },
+  "busyTextNoItem": {
+    "message": "要如何處理「$TITLE$」？",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "busyAppend": {
+    "message": "加入佇列"
+  },
+  "busyReplace": {
+    "message": "取代並立即播放"
+  },
+  "busyRemember": {
+    "message": "記住我的選擇"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "send": {
+    "message": "傳送"
+  },
+  "upNext": {
+    "message": "接下來播放"
+  },
+  "mutedNote": {
+    "message": "瀏覽器只允許靜音播放。請在網頁的播放器中取消靜音。"
+  }
+}

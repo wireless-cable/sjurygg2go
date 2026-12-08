@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Master in another folder</title>
+<!-- F8: the URL shape of Vimeo. The media playlists are in ../../../<id>/avf/<id>/ of the master folder, and the video
+     and the audio playlist differ only in the query. The player loads the master, the audio, then the video playlist. -->
+<video title="Master in another folder" width="640" height="360" muted loop></video>
+<script>
+const v = document.querySelector('video');
+const ms = new MediaSource();
+v.src = URL.createObjectURL(ms);
+ms.addEventListener('sourceopen', async () => {
+  await fetch('/av/primary/prot/cHI9NTQw/playlist.m3u8?pr=540');
+  await fetch('/av/d62ae05f/avf/ee1a5b81/media.m3u8?st=audio');
+  const list = await (await fetch('/av/d62ae05f/avf/ee1a5b81/media.m3u8?st=video')).text();
+  const seg = list.split('\n').find((l) => l && !l.startsWith('#'));
+  const sb = ms.addSourceBuffer('video/webm; codecs="vp8"');
+  sb.addEventListener('updateend', () => { ms.endOfStream(); v.play(); }, { once: true });
+  sb.appendBuffer(await (await fetch('/media/' + seg)).arrayBuffer());
+});
+</script>

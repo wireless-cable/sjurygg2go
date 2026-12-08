@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>sjurygg2go</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<main class="page">
+  <h1 data-i18n="welcomeTitle"></h1>
+  <p class="dim" data-i18n="welcomeLead"></p>
+
+  <h2>1 · <span data-i18n="stepSites"></span></h2>
+  <div class="card" role="radiogroup" aria-labelledby="sites-label">
+    <span id="sites-label" hidden data-i18n="stepSites"></span>
+    <label class="choice row"><input type="radio" name="siteAccess" value="perSite" data-setting="siteAccess">
+      <span class="grow"><strong><span data-i18n="perSite"></span><span class="pill" data-i18n="recommended"></span></strong>
+      <span class="dim" data-i18n="perSiteText"></span></span></label>
+    <label class="choice row"><input type="radio" name="siteAccess" value="allSites" data-setting="siteAccess">
+      <span class="grow"><strong data-i18n="allSites"></strong><span class="dim" data-i18n="allSitesText"></span></span></label>
+  </div>
+  <p id="error" class="error" role="alert"></p>
+  <p class="dim" data-i18n="changeLater"></p>
+
+  <h2>2 · <span data-i18n="stepPrivate"></span></h2>
+  <div class="card">
+    <label class="row"><span class="grow"><strong data-i18n="privateToggle"></strong>
+      <span class="dim" data-i18n="privateToggleText"></span></span>
+      <input type="checkbox" class="switch" data-setting="privateWindows"></label>
+  </div>
+  <p class="dim" data-i18n="privateBrowserNote"></p>
+
+  <h2>3 · <span data-i18n="stepCheck"></span></h2>
+  <div class="card" role="list" aria-live="polite">
+    <div class="row" role="listitem"><span class="grow" data-i18n="checkHost"></span><span id="check-host" class="state" data-i18n="checking"></span></div>
+    <div class="row" role="listitem"><span class="grow" data-i18n="checkDaemon"></span><span id="check-daemon" class="state" data-i18n="checking"></span></div>
+    <div class="row" role="listitem"><span class="grow" data-i18n="checkDevices"></span><span id="check-devices" class="state" data-i18n="checking"></span></div>
+  </div>
+  <div id="fix"></div>
+
+  <h2 data-i18n="howTo"></h2>
+  <div class="card">
+    <div class="row"><span class="grow"><strong data-i18n="howToolbar"></strong><span class="dim" data-i18n="howToolbarText"></span></span></div>
+    <div class="row"><span class="grow"><strong data-i18n="howMenu"></strong><span class="dim" data-i18n="howMenuText"></span></span></div>
+  </div>
+  <p style="margin-top: 20px"><button id="done" class="btn primary" type="button" data-i18n="done"></button></p>
+</main>
+<script src="welcome.js"></script>
+</body>
+</html>

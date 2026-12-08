@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>sjurygg2go</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<main class="page">
+  <h1 data-i18n="settingsTitle"></h1>
+
+  <h2 id="h-access" data-i18n="siteAccess"></h2>
+  <div class="card" role="radiogroup" aria-labelledby="h-access">
+    <label class="choice row"><input type="radio" name="siteAccess" value="perSite" data-setting="siteAccess">
+      <span class="grow"><strong data-i18n="perSite"></strong><span class="dim" data-i18n="perSiteHint"></span></span></label>
+    <label class="choice row"><input type="radio" name="siteAccess" value="allSites" data-setting="siteAccess">
+      <span class="grow"><strong data-i18n="allSites"></strong><span class="dim" data-i18n="allSitesHint"></span></span></label>
+  </div>
+  <p id="error" class="error" role="alert"></p>
+  <h2 id="sites-head"></h2>
+  <div id="sites" class="card" role="list" aria-labelledby="sites-head"></div>
+
+  <h2 data-i18n="privacy"></h2>
+  <div class="card">
+    <label class="row"><span class="grow"><strong data-i18n="privateToggle"></strong><span class="dim" data-i18n="privateHint"></span></span>
+      <input type="checkbox" class="switch" data-setting="privateWindows"></label>
+    <div class="row"><span class="grow"><strong data-i18n="normalWindows"></strong><span class="dim" data-i18n="normalHint"></span></span>
+      <span class="state" data-i18n="always"></span></div>
+  </div>
+
+  <h2 data-i18n="casting"></h2>
+  <!-- Mockup 8 also has "Pause the tab video during the cast" and "Language". REQ-UI-040 does not: they are left out.
+       The language follows the browser (REQ-L10N-001). -->
+  <!-- ponytail: "TV already playing" is the sjurygg queue setting (§8.3), not shown here. -->
+  <div class="card">
+    <label class="row"><span class="grow"><strong data-i18n="onStop"></strong><span class="dim" data-i18n="onStopHint"></span></span>
+      <select data-setting="onStop"><option value="playOn" data-i18n="onStopPlayOn"></option><option value="stayPaused" data-i18n="onStopStayPaused"></option></select></label>
+    <label class="row"><span class="grow"><strong data-i18n="subtitlesDefault"></strong></span>
+      <select data-setting="subtitlesDefault"><option value="off" data-i18n="subOff"></option><option value="pageTrack" data-i18n="subPage"></option></select></label>
+    <label class="row"><span class="grow"><strong data-i18n="allowCapture"></strong><span class="dim" data-i18n="allowCaptureHint"></span></span>
+      <input type="checkbox" class="switch" data-setting="allowCapture"></label>
+  </div>
+
+  <h2 data-i18n="connection"></h2>
+  <!-- ponytail: the host protocol has no request to open the sjurygg settings. The row stays hidden until it has one. -->
+  <div class="card" aria-live="polite">
+    <div class="row"><span class="grow" data-i18n="checkHost"></span><span id="check-host" class="state" data-i18n="checking"></span></div>
+    <div class="row"><span class="grow" data-i18n="checkDaemon"></span><span id="check-daemon" class="state" data-i18n="checking"></span></div>
+    <div class="row"><span class="grow" data-i18n="checkDevices"></span><span id="check-devices" class="state" data-i18n="checking"></span></div>
+    <div class="row" hidden><span class="grow"><strong data-i18n="sjuryggSettings"></strong><span class="dim" data-i18n="sjuryggSettingsHint"></span></span>
+      <button class="btn" type="button" disabled data-i18n="open"></button></div>
+  </div>
+  <div id="fix"></div>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

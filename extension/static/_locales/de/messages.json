@@ -1,0 +1,620 @@
+{
+  "appName": {
+    "message": "sjurygg2go"
+  },
+  "appDescription": {
+    "message": "Sendet das Video einer Webseite an einen Fernseher."
+  },
+  "settings": {
+    "message": "Einstellungen"
+  },
+  "thisTabOnly": {
+    "message": "$ARG$ · nur dieser Tab",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "videosOnPage": {
+    "message": "Videos auf dieser Seite"
+  },
+  "castTo": {
+    "message": "Übertragen an"
+  },
+  "selectDevice": {
+    "message": "Gerät wählen, um zu starten"
+  },
+  "selectDeviceCapture": {
+    "message": "Gerät für die Aufnahme wählen"
+  },
+  "kindHls": {
+    "message": "HLS"
+  },
+  "kindDash": {
+    "message": "DASH"
+  },
+  "kindMp4": {
+    "message": "MP4-Datei"
+  },
+  "kindWebm": {
+    "message": "WebM-Datei"
+  },
+  "kindFile": {
+    "message": "Videodatei"
+  },
+  "kindYoutube": {
+    "message": "YouTube"
+  },
+  "live": {
+    "message": "Live"
+  },
+  "liveBadge": {
+    "message": "LIVE"
+  },
+  "srcCapture": {
+    "message": "Keine Stream-URL · nur Tab-Aufnahme"
+  },
+  "srcBeforeClick": {
+    "message": "Stream-URL vor Ihrem Klick geladen · nur Aufnahme"
+  },
+  "srcDrm": {
+    "message": "DRM-geschützt · Übertragung nicht möglich"
+  },
+  "srcNone": {
+    "message": "Keine nutzbare URL · Übertragung nicht möglich"
+  },
+  "drmNote": {
+    "message": "Dieses Video nutzt DRM. Nur der Player der Website kann es entschlüsseln, darum kann sjurygg2go es nicht übertragen. Auch die Aufnahme geht nicht: Der Browser zeigt DRM-Video schwarz."
+  },
+  "captureTitle": {
+    "message": "Letzter Ausweg: Tab-Aufnahme"
+  },
+  "captureText": {
+    "message": "Keine URL dieses Videos spielt auf dem Fernseher, darum kann sjurygg2go nur das Video im Tab aufnehmen. Grenzen:"
+  },
+  "captureLimitDelay": {
+    "message": "Einige Sekunden Verzögerung auf dem Fernseher"
+  },
+  "captureLimitSeek": {
+    "message": "Kein Spulen"
+  },
+  "captureLimitTab": {
+    "message": "Diesen Tab offen lassen: Schließen stoppt die Übertragung"
+  },
+  "captureLimitCpu": {
+    "message": "Braucht Rechenleistung zum Kodieren"
+  },
+  "beforeClickText": {
+    "message": "Die Seite hat die Stream-URL vor Ihrem Klick auf sjurygg2go geladen, darum hat sjurygg2go sie nicht gesehen. Erlauben Sie $ARG$ und laden Sie die Seite neu. Dann überträgt sjurygg2go den Stream selbst, mit Spulen und ohne Verzögerung.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowAndReload": {
+    "message": "$ARG$ erlauben und neu laden",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "captureOr": {
+    "message": "Oder jetzt mit Tab-Aufnahme übertragen (Grenzen: Verzögerung, kein Spulen)."
+  },
+  "allowForMenu": {
+    "message": "$ARG$ für das Kontextmenü erlauben ›",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedTitle": {
+    "message": "$ARG$ ist erlaubt",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedText": {
+    "message": "Laden Sie die Seite neu, damit sjurygg2go die Stream-URLs von Anfang an sieht. Das Kontextmenü funktioniert jetzt auch auf dieser Website."
+  },
+  "reloadPage": {
+    "message": "Seite neu laden"
+  },
+  "reloadNote": {
+    "message": "Das Neuladen stoppt das Video im Tab. Es beginnt wieder am Anfang oder an der Stelle, die die Website gespeichert hat."
+  },
+  "allowDenied": {
+    "message": "Der Browser hat den Zugriff auf $ARG$ nicht erlaubt.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "privateTitle": {
+    "message": "In privaten Fenstern aus"
+  },
+  "privateText": {
+    "message": "sjurygg2go überträgt nicht aus privaten Fenstern. Um es zu erlauben, schalten Sie in den Einstellungen „Aus privaten Fenstern übertragen“ ein."
+  },
+  "openSettings": {
+    "message": "Einstellungen öffnen"
+  },
+  "privateNote": {
+    "message": "Firefox braucht außerdem „In privaten Fenstern ausführen“ auf der Erweiterungsseite (about:addons). Vivaldi braucht „Im privaten Modus zulassen“ (vivaldi://extensions). Chrome braucht „Im Inkognitomodus zulassen“ (chrome://extensions)."
+  },
+  "noVideoTitle": {
+    "message": "Kein Video auf dieser Seite"
+  },
+  "noVideoText": {
+    "message": "sjurygg2go findet <video>-Elemente und Stream-URLs. Diese Seite hat noch keine. Starten Sie das Video in der Seite und öffnen Sie dieses Popup dann erneut."
+  },
+  "searchAgain": {
+    "message": "Seite erneut durchsuchen"
+  },
+  "noAccessTitle": {
+    "message": "sjurygg2go kann diese Seite nicht lesen"
+  },
+  "noAccessText": {
+    "message": "Der Browser lässt Erweiterungen diese Seite nicht lesen, zum Beispiel eine Einstellungsseite des Browsers oder einen Add-on-Store."
+  },
+  "noDeviceTitle": {
+    "message": "Kein Gerät gefunden"
+  },
+  "noDeviceText": {
+    "message": "Prüfen Sie, ob der Fernseher eingeschaltet und im selben Netzwerk ist. Eine Firewall kann die Suche blockieren (mDNS, Port 5353/udp)."
+  },
+  "protoGooglecast": {
+    "message": "Google Cast"
+  },
+  "protoFcast": {
+    "message": "FCast"
+  },
+  "withPlaying": {
+    "message": "$ARG$ · spielt",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuCastTo": {
+    "message": "Video übertragen an"
+  },
+  "menuNoDevice": {
+    "message": "Video übertragen an (kein Gerät gefunden)"
+  },
+  "menuAllowFirst": {
+    "message": "Video übertragen an (zuerst diese Website erlauben)"
+  },
+  "menuDrm": {
+    "message": "Video übertragen an (DRM, nicht möglich)"
+  },
+  "menuOffPrivate": {
+    "message": "Video übertragen an (in privaten Fenstern aus)"
+  },
+  "welcomeTitle": {
+    "message": "Willkommen bei sjurygg2go"
+  },
+  "welcomeLead": {
+    "message": "Übertragen Sie das Video einer Webseite an Ihren Fernseher. Die Seite, der Browser und der PC bleiben frei."
+  },
+  "stepSites": {
+    "message": "Wo darf sjurygg2go Videos suchen?"
+  },
+  "perSite": {
+    "message": "Nur auf Websites, die ich erlaube"
+  },
+  "recommended": {
+    "message": "Empfohlen"
+  },
+  "perSiteText": {
+    "message": "Ein Klick auf die Schaltfläche in der Symbolleiste gibt Zugriff auf den aktuellen Tab, ohne Neuladen. Für das Kontextmenü erlauben Sie eine Website einmal und laden sie neu. Auf anderen Websites liest sjurygg2go nichts."
+  },
+  "allSites": {
+    "message": "Auf allen Websites"
+  },
+  "allSitesText": {
+    "message": "Das Popup und das Menü funktionieren sofort auf jeder Website, ohne Neuladen. sjurygg2go kann jede Seite lesen, die Sie öffnen. Es sendet nichts, bis Sie übertragen."
+  },
+  "changeLater": {
+    "message": "Sie können das später unter Einstellungen › Website-Zugriff ändern."
+  },
+  "allSitesDenied": {
+    "message": "Der Browser hat den Zugriff auf alle Websites nicht erlaubt. Der Modus bleibt „Nur auf Websites, die ich erlaube“."
+  },
+  "stepPrivate": {
+    "message": "Private Fenster"
+  },
+  "privateToggle": {
+    "message": "Aus privaten Fenstern übertragen"
+  },
+  "privateToggleText": {
+    "message": "Standardmäßig aus. Wenn an, gibt sjurygg2go die Website-Cookies des übertragenen Videos an sjuryggd auf diesem PC, nur für dieses Video. Nichts geht an andere Computer, und sjuryggd behält nach der Übertragung keine Kopie."
+  },
+  "privateBrowserNote": {
+    "message": "Der Browser muss die Erweiterung auch in privaten Fenstern ausführen lassen (Firefox: about:addons. Vivaldi: vivaldi://extensions. Chrome: chrome://extensions)."
+  },
+  "stepCheck": {
+    "message": "Verbindung prüfen"
+  },
+  "checkHost": {
+    "message": "Browser-Host"
+  },
+  "checkDaemon": {
+    "message": "sjuryggd"
+  },
+  "checkDevices": {
+    "message": "Geräte"
+  },
+  "howTo": {
+    "message": "So übertragen Sie"
+  },
+  "howToolbar": {
+    "message": "Schaltfläche in der Symbolleiste"
+  },
+  "howToolbarText": {
+    "message": "Klicken Sie auf das sjurygg2go-Symbol, wählen Sie ein Video und dann ein Gerät."
+  },
+  "howMenu": {
+    "message": "Kontextmenü"
+  },
+  "howMenuText": {
+    "message": "Rechtsklick auf ein Video › Video übertragen an › Gerät."
+  },
+  "done": {
+    "message": "Fertig"
+  },
+  "settingsTitle": {
+    "message": "sjurygg2go-Einstellungen"
+  },
+  "siteAccess": {
+    "message": "Website-Zugriff"
+  },
+  "perSiteHint": {
+    "message": "Klick in der Symbolleiste: dieser Tab sofort. Kontextmenü: Website einmal erlauben"
+  },
+  "allSitesHint": {
+    "message": "Der Browser fragt einmal nach Zugriff auf alle Websites"
+  },
+  "allowedSites": {
+    "message": "Erlaubte Websites ($ARG$)",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "noAllowedSites": {
+    "message": "Noch keine Website erlaubt."
+  },
+  "remove": {
+    "message": "Entfernen"
+  },
+  "removeSite": {
+    "message": "$ARG$ entfernen",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "privacy": {
+    "message": "Datenschutz"
+  },
+  "privateHint": {
+    "message": "Website-Cookies gehen nur an sjuryggd auf diesem PC, nur für das übertragene Video"
+  },
+  "normalWindows": {
+    "message": "Normale Fenster"
+  },
+  "normalHint": {
+    "message": "Website-Cookies des übertragenen Videos gehen nur an sjuryggd auf diesem PC. Kein Schalter"
+  },
+  "always": {
+    "message": "Immer"
+  },
+  "casting": {
+    "message": "Übertragung"
+  },
+  "onStop": {
+    "message": "Wenn die Übertragung stoppt"
+  },
+  "onStopHint": {
+    "message": "Das Video im Tab springt an die TV-Position"
+  },
+  "onStopPlayOn": {
+    "message": "An der TV-Position weiterspielen"
+  },
+  "onStopStayPaused": {
+    "message": "An der TV-Position pausiert bleiben"
+  },
+  "subtitlesDefault": {
+    "message": "Standard-Untertitelspur"
+  },
+  "subOff": {
+    "message": "Aus"
+  },
+  "subPage": {
+    "message": "Spur der Seite"
+  },
+  "allowCapture": {
+    "message": "Tab-Aufnahme als letzten Ausweg erlauben"
+  },
+  "allowCaptureHint": {
+    "message": "Verzögerung, kein Spulen, der Tab muss offen bleiben, braucht Rechenleistung"
+  },
+  "connection": {
+    "message": "Verbindung"
+  },
+  "sjuryggSettings": {
+    "message": "sjurygg-Einstellungen"
+  },
+  "sjuryggSettingsHint": {
+    "message": "Geräte, Umwandlung, Benachrichtigungen: verwaltet von sjuryggd"
+  },
+  "open": {
+    "message": "Öffnen"
+  },
+  "castsLabel": {
+    "message": "Laufende Übertragungen"
+  },
+  "copy": {
+    "message": "Kopieren"
+  },
+  "copied": {
+    "message": "Kopiert"
+  },
+  "copyFailed": {
+    "message": "Text markieren und kopieren"
+  },
+  "tryAgain": {
+    "message": "Erneut versuchen"
+  },
+  "hostMissingTitle": {
+    "message": "Der sjurygg2go-Host fehlt"
+  },
+  "hostMissingText": {
+    "message": "Ohne den Browser-Host erreicht die Erweiterung sjurygg nicht. Bauen Sie den Host im Ordner des sjurygg2go-Quelltexts und installieren Sie ihn für diesen Browser:"
+  },
+  "hostMissingNote": {
+    "message": "Die Installation schreibt $ARG$. Klicken Sie dann auf „Erneut versuchen“.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "noDaemonTitle": {
+    "message": "sjurygg antwortet nicht"
+  },
+  "noDaemonText": {
+    "message": "Der Host läuft, aber der sjurygg-Dienst (sjuryggd) antwortet nicht. Starten Sie ihn:"
+  },
+  "noDaemonNote": {
+    "message": "sjurygg kommt aus seinem Quelltext-Repository github.com/wireless-cable/sjurygg-cast. Sein install.sh legt sjuryggd in ~/.local/bin ab und installiert seine D-Bus-Dienstdatei. Mit dieser Datei startet D-Bus sjuryggd selbst."
+  },
+  "noBusTitle": {
+    "message": "Kein D-Bus-Sitzungsbus"
+  },
+  "noBusText": {
+    "message": "Der Host erreicht den D-Bus-Sitzungsbus nicht und damit auch sjuryggd nicht. Starten Sie den Browser in Ihrer Desktop-Sitzung."
+  },
+  "checking": {
+    "message": "Wird geprüft …"
+  },
+  "checkFound": {
+    "message": "Gefunden"
+  },
+  "checkMissing": {
+    "message": "Fehlt"
+  },
+  "checkNotChecked": {
+    "message": "Nicht geprüft"
+  },
+  "checkAnswers": {
+    "message": "Antwortet"
+  },
+  "checkNoAnswer": {
+    "message": "Keine Antwort"
+  },
+  "checkDevicesFound": {
+    "message": "$ARG$ gefunden",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchDevices": {
+    "message": "Erneut suchen"
+  },
+  "searchDone": {
+    "message": "Die Geräteliste ist auf dem neuesten Stand."
+  },
+  "castSending": {
+    "message": "Wird an $ARG$ gesendet …",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castStarted": {
+    "message": "sjurygg überträgt an $ARG$.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castQueued": {
+    "message": "Zur Warteschlange von $ARG$ hinzugefügt.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNoYoutube": {
+    "message": "YouTube-Übertragungen sind noch nicht verfügbar. Diese sjurygg-Version kann kein YouTube-Video übertragen."
+  },
+  "errNoCapture": {
+    "message": "Die Tab-Aufnahme ist noch nicht verfügbar. sjurygg2go kann dieses Video nicht übertragen."
+  },
+  "errUnsupported": {
+    "message": "Diese sjurygg-Version kann kein Video einer Webseite übertragen. Ein sjurygg-Update bringt das. Übertragungen, die sjurygg schon gestartet hat, erscheinen hier."
+  },
+  "errUnknownDevice": {
+    "message": "sjurygg kennt dieses Gerät gerade nicht. Klicken Sie auf „Erneut suchen“."
+  },
+  "errUnknownSession": {
+    "message": "Diese Übertragung ist beendet."
+  },
+  "errOldDaemon": {
+    "message": "sjuryggd ist für diese Übertragung zu alt. Beenden Sie es mit pkill -x sjuryggd und übertragen Sie dann erneut: Das neue sjuryggd startet von selbst. Das beendet auch alle anderen Übertragungen von sjurygg."
+  },
+  "errNoVideo": {
+    "message": "sjurygg2go kann dieses Video nicht übertragen."
+  },
+  "errConnectFailed": {
+    "message": "sjurygg kann keine Verbindung zum Fernseher herstellen. Prüfen Sie, ob der Fernseher eingeschaltet ist, und übertragen Sie dann erneut."
+  },
+  "errKeyChanged": {
+    "message": "Der Fernseher hat einen neuen Schlüssel, und sjurygg vertraut ihm nicht. Wenn Sie die TV-App neu installiert haben, führen Sie aus: $CMD$, und übertragen Sie dann erneut. Wenn nicht, gibt sich vielleicht ein anderes Gerät als der Fernseher aus: Führen Sie den Befehl dann nicht aus.",
+    "placeholders": {
+      "cmd": {
+        "content": "$1"
+      }
+    }
+  },
+  "errOther": {
+    "message": "sjurygg: $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castingTo": {
+    "message": "Überträgt an $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "seek": {
+    "message": "Position"
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "resume": {
+    "message": "Fortsetzen"
+  },
+  "stop": {
+    "message": "Stopp"
+  },
+  "volume": {
+    "message": "Lautstärke"
+  },
+  "subtitles": {
+    "message": "Untertitel"
+  },
+  "hostExitedTitle": {
+    "message": "Der sjurygg2go-Host wurde beendet"
+  },
+  "hostExitedText": {
+    "message": "Der Browser hat den Host gestartet, aber der Host wurde beendet. Klicken Sie auf „Erneut versuchen“, um ihn neu zu starten."
+  },
+  "checkStopped": {
+    "message": "Beendet"
+  },
+  "details": {
+    "message": "Details"
+  },
+  "aDevice": {
+    "message": "ein Gerät"
+  },
+  "moreHostsText": {
+    "message": "Diese Seite spielt Video von:"
+  },
+  "allowMore": {
+    "message": "Diese Websites auch erlauben"
+  },
+  "allowedMoreTitle": {
+    "message": "Erlaubt: $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedMoreText": {
+    "message": "Laden Sie die Seite neu, damit sjurygg2go das Video in den Frames dieser Websites findet. Zeigt das Popup danach eine weitere Website, erlauben Sie diese auch."
+  },
+  "castAnother": {
+    "message": "Anderes Video dieser Seite übertragen"
+  },
+  "castNotePlayOn": {
+    "message": "Das Video im Tab ist pausiert. Stopp spielt es ab der TV-Position weiter."
+  },
+  "castNoteStayPaused": {
+    "message": "Das Video im Tab ist pausiert. Stopp setzt es auf die TV-Position, und es bleibt pausiert."
+  },
+  "busyTitle": {
+    "message": "$ARG$ spielt gerade ab",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "busyText": {
+    "message": "$ITEM$ läuft auf dem Fernseher. Was soll mit „$TITLE$“ geschehen?",
+    "placeholders": {
+      "item": {
+        "content": "$1"
+      },
+      "title": {
+        "content": "$2"
+      }
+    }
+  },
+  "busyTextNoItem": {
+    "message": "Was soll mit „$TITLE$“ geschehen?",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "busyAppend": {
+    "message": "An die Warteschlange anhängen"
+  },
+  "busyReplace": {
+    "message": "Ersetzen und jetzt abspielen"
+  },
+  "busyRemember": {
+    "message": "Auswahl merken"
+  },
+  "cancel": {
+    "message": "Abbrechen"
+  },
+  "send": {
+    "message": "Senden"
+  },
+  "upNext": {
+    "message": "Als Nächstes"
+  },
+  "mutedNote": {
+    "message": "Der Browser hat die Wiedergabe nur ohne Ton erlaubt. Schalten Sie den Ton im Player der Seite ein."
+  }
+}

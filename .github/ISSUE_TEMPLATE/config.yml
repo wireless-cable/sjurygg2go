@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/wireless-cable/sjurygg2go/security/advisories/new
+    about: Report it in private. Do not open a public issue.
+  - name: Problem in sjuryggd
+    url: https://github.com/wireless-cable/sjurygg-cast/issues
+    about: Problems of the daemon go to sjurygg.

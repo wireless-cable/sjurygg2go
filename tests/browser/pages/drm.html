@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Clear Key</title>
+<!-- IT-DET-004: a video with media keys (Clear Key) is marked DRM. -->
+<video title="DRM video" src="/media/b.webm" width="640" height="360" muted loop></video>
+<script>
+const v = document.querySelector('video');
+navigator.requestMediaKeySystemAccess('org.w3.clearkey', [{ initDataTypes: ['webm'],
+  videoCapabilities: [{ contentType: 'video/webm; codecs="vp8"' }] }])
+  .then((a) => a.createMediaKeys()).then((k) => v.setMediaKeys(k)).then(() => v.play())
+  .catch((e) => { document.title = 'drm error ' + e; });
+</script>

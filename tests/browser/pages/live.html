@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Live HLS</title>
+<!-- IT-SRC-010: a live HLS player. The playlist has no end tag, and the MediaSource has no end (duration Infinity). -->
+<video title="Live stream" width="640" height="360" muted></video>
+<script>
+const v = document.querySelector('video');
+const ms = new MediaSource();
+v.src = URL.createObjectURL(ms);
+ms.addEventListener('sourceopen', async () => {
+  const list = await (await fetch('/media/live.m3u8')).text();
+  const seg = list.split('\n').find((l) => l && !l.startsWith('#'));
+  const sb = ms.addSourceBuffer('video/webm; codecs="vp8"');
+  ms.duration = Infinity;
+  sb.addEventListener('updateend', () => v.play(), { once: true });
+  sb.appendBuffer(await (await fetch('/media/' + seg)).arrayBuffer());
+});
+</script>

@@ -1,0 +1,32 @@
+[package]
+name = "sjurygg2go-host"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+# AD-B4: pinned to a release tag of sjurygg (public).
+sjurygg-dbus = { git = "https://github.com/wireless-cable/sjurygg-cast", tag = "v1.0.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "sync", "macros", "time", "process"] }
+url = "2"
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+# The fake sjuryggd of tests/host.rs serves the interface with the zbus `interface` macro.
+zbus = { version = "6", default-features = false, features = ["tokio", "object-manager"] }
+tokio = { version = "1", features = ["rt", "macros", "time"] }
+
+[profile.release]
+# No symbols and no debug information in the release host (packaging/release.zsh).
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

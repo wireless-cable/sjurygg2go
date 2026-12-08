@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>sjurygg2go</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <header>
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="16" height="11.5" rx="2"/><path d="M6 15.5 5 18M14 15.5l1 2.5"/><path d="M5.5 6.5v4.5l3.5-2.25z" fill="currentColor" stroke-width="1"/><path d="M10 6.61a2.8 2.8 0 0 1 0 4.28M11.88 5.07a5.2 5.2 0 0 1 0 7.36" stroke-width="1.6"/></svg>
+    <div class="grow"><strong data-i18n="appName"></strong><span id="site" class="dim ellipsis"></span></div>
+    <button id="settings" class="round" type="button" data-i18n-label="settings"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4M11 6h6M3 14h8M15 14h2"/><circle cx="9" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg></button>
+  </header>
+  <p id="menu-error" class="error" role="alert" hidden></p>
+  <section id="casts" hidden data-i18n-label="castsLabel"></section>
+  <main id="main"></main>
+  <p id="status" class="status" role="status"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

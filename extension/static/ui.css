@@ -1,0 +1,129 @@
+/* Colours of the mockups: GNOME Adwaita light, and dark (REQ-UI-050). The accent is neutral grey, not blue or purple.
+   Contrast: --on-accent on --accent-bg 10.8:1 (light), 13.2:1 (dark); --accent on --bg and --card at least 9.4:1;
+   --red on --bg and --card at least 4.5:1; --radio (radio and switch edges) against --card at least 3:1. */
+:root {
+  color-scheme: light dark;
+  --bg: #fafafb; --head: #ebebed; --card: #ffffff; --line: #e2e2e5; --fg: #1d1d20; --dim: #5e5e64;
+  --icon: #55555a; --btn: #dcdcdf; --accent: #3d3d42; --accent-bg: #3d3d42; --on-accent: #ffffff; --radio: #8a8a90; --red: #c01c28;
+  --note: #ebebed;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #222226; --head: #2e2e32; --card: #36363a; --line: #2a2a2e; --fg: #ffffff; --dim: #a0a0a4;
+    --icon: #c0c0c0; --btn: #3a3a3e; --accent: #e3e3e8; --accent-bg: #e3e3e8; --on-accent: #1d1d20; --radio: #8e8e93; --note: #2e2e32;
+    --red: #ff7b63;
+  }
+}
+/* The font is on body: Vivaldi gives the body of an extension page its own font (75 %, Liberation Sans). */
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 14px/1.4 Cantarell, Inter, system-ui, "Noto Sans CJK TC", sans-serif; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* A radio or a switch fills with the accent colour when on: the ring goes outside, on the card. */
+input[type="radio"]:focus-visible, .switch:focus-visible { outline-offset: 2px; }
+.dim { color: var(--dim); font-size: 12px; }
+.btn { background: var(--btn); border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.btn.primary { background: var(--accent-bg); color: var(--on-accent); }
+.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-align: left;
+  text-decoration: underline; }
+.card { background: var(--card); border-radius: 12px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.grow { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note { background: var(--note); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin: 0; }
+.note.panel { padding: 10px 12px; }
+.more-hosts li { overflow-wrap: anywhere; }
+.switch { appearance: none; width: 40px; height: 22px; border-radius: 11px; background: var(--btn); position: relative;
+  cursor: pointer; flex-shrink: 0; margin: 0; box-shadow: inset 0 0 0 1px var(--radio); }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: left .15s; }
+.switch:checked { background: var(--accent-bg); box-shadow: none; }
+.switch:checked::after { left: 21px; background: var(--on-accent); }
+
+/* Popup */
+/* 360 px, but never wider than the viewport: a vertical scroll bar takes its room from the body, so the popup gets
+   no horizontal scroll. */
+.popup { width: 360px; max-width: 100%; }
+.popup #status { margin: 0 14px 12px; }
+.popup #menu-error { margin: 12px 14px 0; }
+.popup header { height: 46px; background: var(--head); display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; }
+.popup header svg { color: var(--accent); flex-shrink: 0; }
+.round { width: 28px; height: 28px; border-radius: 14px; background: var(--btn); border: 0; display: flex;
+  align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.popup main { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.section { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; padding: 0 2px; margin-top: 4px; }
+.section .dim { font-weight: 400; }
+.video { cursor: pointer; }
+.video input { appearance: none; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--radio); margin: 0;
+  flex-shrink: 0; display: grid; place-content: center; }
+.video input:checked { background: var(--accent-bg); border-color: var(--accent-bg); }
+.video input:checked::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--on-accent); }
+.video input:disabled { opacity: .4; }
+.video.off { cursor: default; opacity: .65; }
+.thumb { position: relative; width: 56px; height: 32px; border-radius: 6px; flex-shrink: 0;
+  background: linear-gradient(135deg, #4a4a50, #26262a); display: flex; align-items: center; justify-content: center; color: #c0c0c0; }
+.badge { position: absolute; left: 3px; bottom: 3px; font-size: 9px; font-weight: 700; background: #c01c28; color: #fff;
+  border-radius: 3px; padding: 0 3px; }
+.device { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; }
+.device:disabled { cursor: default; opacity: .5; }
+.device svg { color: var(--icon); flex-shrink: 0; }
+.panel { display: flex; flex-direction: column; gap: 10px; padding: 8px 2px; }
+.panel h2 { font-size: 15px; margin: 0; }
+.panel p { margin: 0; }
+.status { font-size: 12px; color: var(--dim); min-height: 1em; }
+
+/* First-run and settings pages */
+.page { max-width: 720px; margin: 0 auto; padding: 32px 24px 48px; }
+.page h1 { font-size: 24px; margin: 0 0 4px; }
+.page h2 { font-size: 15px; margin: 28px 0 8px; }
+.page p { margin: 0 0 8px; }
+.page .card + p { margin-top: 8px; }
+.choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; cursor: pointer; }
+.choice input { margin-top: 3px; accent-color: var(--accent-bg); }
+.pill { font-size: 11px; background: var(--accent-bg); color: var(--on-accent); border-radius: 8px; padding: 1px 8px; margin-left: 6px; }
+.state { font-size: 13px; color: var(--dim); white-space: nowrap; }
+.row select { background: var(--btn); border: 0; border-radius: 8px; padding: 5px 8px; }
+.error { color: var(--red); font-size: 13px; min-height: 1em; }
+
+/* Connection fixes (mockup 6) and the cast card (mockup 2) */
+.cmd { display: flex; gap: 8px; align-items: flex-start; background: var(--note); border-radius: 8px; padding: 8px 10px; }
+.cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all;
+  font: 12px/1.5 "DejaVu Sans Mono", monospace; }
+.page .fix { margin-top: 12px; }
+.state.bad { color: var(--red); }
+.cast { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.cast .times { display: flex; justify-content: space-between; }
+.cast .controls { display: flex; align-items: center; gap: 8px; }
+.cast input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent-bg); margin: 0; }
+.cast .seek { width: 100%; }
+.cast .play { width: 40px; height: 40px; border-radius: 20px; background: var(--accent-bg); color: var(--on-accent); }
+.cast .stop { width: 36px; height: 36px; border-radius: 18px; }
+.cast .round svg { color: inherit; }
+.cast .sub { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.cast .sub select { background: var(--btn); border: 0; border-radius: 6px; padding: 4px 8px; }
+.cast svg { color: var(--icon); flex-shrink: 0; }
+.live { font-size: 11px; color: #fff; background: #c01c28; border-radius: 4px; padding: 1px 5px; font-weight: 700; }
+[hidden] { display: none !important; }
+.popup #casts { padding: 12px 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.popup .up-next-box { display: flex; flex-direction: column; gap: 8px; }
+.popup .up-next .place { width: 14px; flex-shrink: 0; }
+.popup .up-next .title { flex: 1; min-width: 0; }
+.cast .error { margin: 0; }
+.cast .error:empty { display: none; }
+.fix .dim { overflow-wrap: anywhere; }
+.section .search { font-weight: 400; font-size: 13px; }
+.popup .hint { margin: -6px 2px 0; }
+.popup .hint:empty { display: none; }
+details.dim summary { cursor: pointer; }
+details.dim p { overflow-wrap: anywhere; margin-top: 4px; }
+/* The lists fold under the cast of the tab (mockup 2A), and the busy-TV sheet (mockup 4A) */
+.popup details.more { display: flex; flex-direction: column; gap: 8px; }
+.popup details.more > summary { cursor: pointer; color: var(--accent); padding: 4px 2px; }
+.popup details.more[open] > summary { margin-bottom: 8px; }
+.popup .cast-note { margin: 0 2px; }
+.sheet .choice-row { cursor: pointer; }
+.sheet input { accent-color: var(--accent-bg); margin: 0; }
+.sheet input[type="radio"]:focus-visible, .sheet input[type="checkbox"]:focus-visible { outline-offset: 2px; }
+.sheet .remember { display: flex; gap: 10px; align-items: center; }
+.sheet .buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Player in a frame</title>
+<!-- IT-DET-003: the page on a.localhost (or g.localhost, a site with no grant) has no video. Its player is a
+     frame from b.localhost, and that frame plays HLS from c.localhost. Three sites, as on some real video sites. A 1 x 1 frame from d.localhost stands
+     for an ad: "Allow these sites too" must not list it. -->
+<iframe width="680" height="400" allow="autoplay"></iframe>
+<iframe width="1" height="1"></iframe>
+<script>
+const [player, ad] = document.querySelectorAll('iframe');
+player.src = location.href.replace(/\/\/[a-z]\./, '//b.').replace('frames.html', 'player.html');
+ad.src = location.href.replace(/\/\/[a-z]\./, '//d.').replace('frames.html', 'ad.html');
+</script>

@@ -1,0 +1,8 @@
+name: Feature
+description: An idea for a new function.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: {label: What do you want to do, and why}
+    validations: {required: true}

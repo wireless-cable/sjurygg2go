@@ -1,0 +1,23 @@
+name: Bug
+description: Something does not work.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: {label: sjurygg2go version}
+    validations: {required: true}
+  - type: input
+    id: browser
+    attributes: {label: Browser and version, placeholder: "Firefox 161, Vivaldi 8.3, Chrome 151"}
+    validations: {required: true}
+  - type: input
+    id: receiver
+    attributes: {label: Receiver, placeholder: "Google Cast TV, FCast app"}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps, description: Do not paste private URLs or cookies.}
+    validations: {required: true}
+  - type: textarea
+    id: result
+    attributes: {label: What happens and what you expected}
+    validations: {required: true}

@@ -1,0 +1,13 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-21T12:00:00Z"},"title":"sjurygg2go UI mockups","launch":{"view":"canvas"},"pages":[],"boards":{
+"PopupMain.dc.html":{"x":0,"y":0,"w":1240,"h":640,"title":"1 Popup: videos and devices"},
+"PopupCasting.dc.html":{"x":1320,"y":0,"w":1240,"h":660,"title":"2 Popup: cast plays (controls, subtitles, queue, live)"},
+"ContextMenu.dc.html":{"x":0,"y":760,"w":1400,"h":560,"title":"3 Context menu on a video (Vivaldi, Firefox)"},
+"QueueChoice.dc.html":{"x":1480,"y":760,"w":900,"h":560,"title":"4 TV already playing: Replace or Add to queue"},
+"PopupPermission.dc.html":{"x":0,"y":1440,"w":1240,"h":1100,"title":"5 Popup: site access (activeTab, Allow site) and private windows"},
+"PopupErrors.dc.html":{"x":0,"y":2620,"w":1240,"h":1030,"title":"6 Popup: errors and empty states"},
+"FirstRun.dc.html":{"x":1320,"y":1440,"w":1200,"h":760,"title":"7 First-run page"},
+"Settings.dc.html":{"x":1320,"y":2620,"w":1040,"h":760,"title":"8 Extension settings page"},
+"PopupI18n.dc.html":{"x":0,"y":3740,"w":1608,"h":680,"title":"9 Popup in German and zh-TW"},
+"PopupLight.dc.html":{"x":1688,"y":3740,"w":840,"h":660,"title":"10 Popup in the light theme"}},
+"order":["PopupMain.dc.html","PopupCasting.dc.html","ContextMenu.dc.html","QueueChoice.dc.html","PopupPermission.dc.html","PopupErrors.dc.html","FirstRun.dc.html","Settings.dc.html","PopupI18n.dc.html","PopupLight.dc.html"],
+"notes":{},"designSystems":[]}

@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Next video</title>
+<!-- F2b: an MSE player plays the next video in the same element, with a new MediaSource. The playlist of the next video
+     loads 6 s after the first video plays: more than AFTER_PLAY and MASTER_GAP (Dailymotion: 147 s). `data-loads` counts the videos. -->
+<video title="Next video" width="640" height="360" muted loop></video>
+<script>
+const v = document.querySelector('video');
+function load(n) {
+  const ms = new MediaSource();
+  v.src = URL.createObjectURL(ms);
+  ms.addEventListener('sourceopen', async () => {
+    const list = await (await fetch('/media/v.m3u8?n=' + n)).text();
+    const seg = list.split('\n').find((l) => l && !l.startsWith('#'));
+    const sb = ms.addSourceBuffer('video/webm; codecs="vp8"');
+    sb.addEventListener('updateend', () => { ms.endOfStream(); v.play(); v.dataset.loads = n; }, { once: true });
+    sb.appendBuffer(await (await fetch('/media/' + seg)).arrayBuffer());
+  });
+}
+load(1);
+v.addEventListener('playing', () => setTimeout(() => load(2), 6000), { once: true });
+</script>

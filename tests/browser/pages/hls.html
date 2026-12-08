@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>HLS through MSE</title>
+<!-- IT-DET-002: a small HLS player. It loads the playlist and its one segment into MediaSource (blob: URL). -->
+<video title="HLS stream" width="640" height="360" muted loop></video>
+<script>
+const v = document.querySelector('video');
+const ms = new MediaSource();
+v.src = URL.createObjectURL(ms);
+ms.addEventListener('sourceopen', async () => {
+  const list = await (await fetch('/media/v.m3u8')).text();
+  const seg = list.split('\n').find((l) => l && !l.startsWith('#'));
+  const sb = ms.addSourceBuffer('video/webm; codecs="vp8"');
+  sb.addEventListener('updateend', () => { ms.endOfStream(); v.play(); }, { once: true });
+  sb.appendBuffer(await (await fetch('/media/' + seg)).arrayBuffer());
+});
+</script>

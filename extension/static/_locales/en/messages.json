@@ -1,0 +1,620 @@
+{
+  "appName": {
+    "message": "sjurygg2go"
+  },
+  "appDescription": {
+    "message": "Casts the video of a web page to a TV."
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "thisTabOnly": {
+    "message": "$ARG$ · this tab only",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "videosOnPage": {
+    "message": "Videos on this page"
+  },
+  "castTo": {
+    "message": "Cast to"
+  },
+  "selectDevice": {
+    "message": "Select a device to start"
+  },
+  "selectDeviceCapture": {
+    "message": "Select a device to capture"
+  },
+  "kindHls": {
+    "message": "HLS"
+  },
+  "kindDash": {
+    "message": "DASH"
+  },
+  "kindMp4": {
+    "message": "MP4 file"
+  },
+  "kindWebm": {
+    "message": "WebM file"
+  },
+  "kindFile": {
+    "message": "Video file"
+  },
+  "kindYoutube": {
+    "message": "YouTube"
+  },
+  "live": {
+    "message": "Live"
+  },
+  "liveBadge": {
+    "message": "LIVE"
+  },
+  "srcCapture": {
+    "message": "No stream URL · tab capture only"
+  },
+  "srcBeforeClick": {
+    "message": "Stream URL loaded before your click · capture only"
+  },
+  "srcDrm": {
+    "message": "DRM protected · cannot cast"
+  },
+  "srcNone": {
+    "message": "No usable URL · cannot cast"
+  },
+  "drmNote": {
+    "message": "This video uses DRM. Only the player of the site can decode it, so sjurygg2go cannot cast it. Capture does not work either: the browser shows DRM video as black."
+  },
+  "captureTitle": {
+    "message": "Last resort: tab capture"
+  },
+  "captureText": {
+    "message": "No URL of this video plays on the TV, so sjurygg2go can only capture the tab video. Limits:"
+  },
+  "captureLimitDelay": {
+    "message": "Some seconds of delay on the TV"
+  },
+  "captureLimitSeek": {
+    "message": "No seek"
+  },
+  "captureLimitTab": {
+    "message": "Keep this tab open: closing it stops the cast"
+  },
+  "captureLimitCpu": {
+    "message": "Uses CPU to encode the video"
+  },
+  "beforeClickText": {
+    "message": "The page loaded the stream URL before you clicked sjurygg2go, so sjurygg2go did not see it. Allow $ARG$, then reload the page. Then sjurygg2go casts the stream itself, with seek and no delay.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowAndReload": {
+    "message": "Allow $ARG$ and reload",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "captureOr": {
+    "message": "Or cast now with tab capture (limits: delay, no seek)."
+  },
+  "allowForMenu": {
+    "message": "Allow $ARG$ for the context menu ›",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedTitle": {
+    "message": "$ARG$ is allowed",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedText": {
+    "message": "Reload the page so that sjurygg2go sees the stream URLs from the start. The context menu now also works on this site."
+  },
+  "reloadPage": {
+    "message": "Reload page"
+  },
+  "reloadNote": {
+    "message": "The reload stops the tab video. It starts again from the start or from the position that the site saved."
+  },
+  "allowDenied": {
+    "message": "The browser did not give access to $ARG$.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "privateTitle": {
+    "message": "Off in private windows"
+  },
+  "privateText": {
+    "message": "sjurygg2go does not cast from private windows. To allow it, turn on \"Cast from private windows\" in Settings."
+  },
+  "openSettings": {
+    "message": "Open Settings"
+  },
+  "privateNote": {
+    "message": "Firefox also needs \"Run in Private Windows\" on the extension page (about:addons). Vivaldi needs \"Allow in Private\" (vivaldi://extensions). Chrome needs \"Allow in Incognito\" (chrome://extensions)."
+  },
+  "noVideoTitle": {
+    "message": "No video on this page"
+  },
+  "noVideoText": {
+    "message": "sjurygg2go finds <video> elements and stream URLs. This page has none yet. Start the video in the page, then open this popup again."
+  },
+  "searchAgain": {
+    "message": "Search the page again"
+  },
+  "noAccessTitle": {
+    "message": "sjurygg2go cannot read this page"
+  },
+  "noAccessText": {
+    "message": "The browser does not let extensions read this page, for example a settings page of the browser or an add-on store."
+  },
+  "noDeviceTitle": {
+    "message": "No device found"
+  },
+  "noDeviceText": {
+    "message": "Make sure that the TV is on and in the same network. A firewall can block the discovery (mDNS, port 5353/udp)."
+  },
+  "protoGooglecast": {
+    "message": "Google Cast"
+  },
+  "protoFcast": {
+    "message": "FCast"
+  },
+  "withPlaying": {
+    "message": "$ARG$ · playing",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuCastTo": {
+    "message": "Cast video to"
+  },
+  "menuNoDevice": {
+    "message": "Cast video to (no device found)"
+  },
+  "menuAllowFirst": {
+    "message": "Cast video to (allow this site first)"
+  },
+  "menuDrm": {
+    "message": "Cast video to (DRM, cannot cast)"
+  },
+  "menuOffPrivate": {
+    "message": "Cast video to (off in private windows)"
+  },
+  "welcomeTitle": {
+    "message": "Welcome to sjurygg2go"
+  },
+  "welcomeLead": {
+    "message": "Cast the video of a web page to your TV. The page, the browser and the PC stay free."
+  },
+  "stepSites": {
+    "message": "Where can sjurygg2go find videos?"
+  },
+  "perSite": {
+    "message": "Only on sites I allow"
+  },
+  "recommended": {
+    "message": "Recommended"
+  },
+  "perSiteText": {
+    "message": "A click on the toolbar button gives access to the current tab, with no reload. For the context menu, you allow a site one time, then reload it. sjurygg2go reads nothing on other sites."
+  },
+  "allSites": {
+    "message": "On all sites"
+  },
+  "allSitesText": {
+    "message": "The popup and the menu work at once on every site, with no reload. sjurygg2go can read every page that you open. It sends nothing until you cast."
+  },
+  "changeLater": {
+    "message": "You can change this later in Settings › Site access."
+  },
+  "allSitesDenied": {
+    "message": "The browser did not give access to all sites. The mode stays \"Only on sites I allow\"."
+  },
+  "stepPrivate": {
+    "message": "Private windows"
+  },
+  "privateToggle": {
+    "message": "Cast from private windows"
+  },
+  "privateToggleText": {
+    "message": "Off by default. When on, sjurygg2go gives the site cookies of the cast video to sjuryggd on this PC, and only for that video. Nothing goes to other computers, and sjuryggd keeps no copy after the cast."
+  },
+  "privateBrowserNote": {
+    "message": "The browser must also let the extension run in private windows (Firefox: about:addons. Vivaldi: vivaldi://extensions. Chrome: chrome://extensions)."
+  },
+  "stepCheck": {
+    "message": "Check the connection"
+  },
+  "checkHost": {
+    "message": "Browser host"
+  },
+  "checkDaemon": {
+    "message": "sjuryggd"
+  },
+  "checkDevices": {
+    "message": "Devices"
+  },
+  "howTo": {
+    "message": "How to cast"
+  },
+  "howToolbar": {
+    "message": "Toolbar button"
+  },
+  "howToolbarText": {
+    "message": "Click the sjurygg2go icon, select a video, then a device."
+  },
+  "howMenu": {
+    "message": "Context menu"
+  },
+  "howMenuText": {
+    "message": "Right-click a video › Cast video to › device."
+  },
+  "done": {
+    "message": "Done"
+  },
+  "settingsTitle": {
+    "message": "sjurygg2go settings"
+  },
+  "siteAccess": {
+    "message": "Site access"
+  },
+  "perSiteHint": {
+    "message": "Toolbar click: this tab at once. Context menu: allow the site one time"
+  },
+  "allSitesHint": {
+    "message": "The browser asks one time for access to all sites"
+  },
+  "allowedSites": {
+    "message": "Allowed sites ($ARG$)",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "noAllowedSites": {
+    "message": "No site is allowed yet."
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "removeSite": {
+    "message": "Remove $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "privacy": {
+    "message": "Privacy"
+  },
+  "privateHint": {
+    "message": "Site cookies go only to sjuryggd on this PC, only for the cast video"
+  },
+  "normalWindows": {
+    "message": "Normal windows"
+  },
+  "normalHint": {
+    "message": "Site cookies of the cast video go only to sjuryggd on this PC. No switch"
+  },
+  "always": {
+    "message": "Always"
+  },
+  "casting": {
+    "message": "Casting"
+  },
+  "onStop": {
+    "message": "When the cast stops"
+  },
+  "onStopHint": {
+    "message": "The tab video goes to the TV position"
+  },
+  "onStopPlayOn": {
+    "message": "Play on at the TV position"
+  },
+  "onStopStayPaused": {
+    "message": "Stay paused at the TV position"
+  },
+  "subtitlesDefault": {
+    "message": "Default subtitle track"
+  },
+  "subOff": {
+    "message": "Off"
+  },
+  "subPage": {
+    "message": "Track of the page"
+  },
+  "allowCapture": {
+    "message": "Allow tab capture as last resort"
+  },
+  "allowCaptureHint": {
+    "message": "Delay, no seek, the tab must stay open, CPU cost"
+  },
+  "connection": {
+    "message": "Connection"
+  },
+  "sjuryggSettings": {
+    "message": "sjurygg settings"
+  },
+  "sjuryggSettingsHint": {
+    "message": "Devices, conversion, notifications: kept by sjuryggd"
+  },
+  "open": {
+    "message": "Open"
+  },
+  "castsLabel": {
+    "message": "Casts that play"
+  },
+  "copy": {
+    "message": "Copy"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "copyFailed": {
+    "message": "Select the text and copy it"
+  },
+  "tryAgain": {
+    "message": "Try again"
+  },
+  "hostMissingTitle": {
+    "message": "The sjurygg2go host is missing"
+  },
+  "hostMissingText": {
+    "message": "The extension cannot reach sjurygg without the browser host. In the folder of the sjurygg2go source, build the host and install it for this browser:"
+  },
+  "hostMissingNote": {
+    "message": "The install writes $ARG$. Then click Try again.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "noDaemonTitle": {
+    "message": "sjurygg does not answer"
+  },
+  "noDaemonText": {
+    "message": "The host runs, but the sjurygg service (sjuryggd) does not answer. Start it:"
+  },
+  "noDaemonNote": {
+    "message": "sjurygg comes from its source repository github.com/wireless-cable/sjurygg-cast. Its install.sh puts sjuryggd in ~/.local/bin and installs its D-Bus service file. With that file, D-Bus starts sjuryggd by itself."
+  },
+  "noBusTitle": {
+    "message": "No D-Bus session bus"
+  },
+  "noBusText": {
+    "message": "The host cannot connect to the D-Bus session bus, so it cannot reach sjuryggd. Start the browser in your desktop session."
+  },
+  "checking": {
+    "message": "Checking…"
+  },
+  "checkFound": {
+    "message": "Found"
+  },
+  "checkMissing": {
+    "message": "Missing"
+  },
+  "checkNotChecked": {
+    "message": "Not checked"
+  },
+  "checkAnswers": {
+    "message": "Answers"
+  },
+  "checkNoAnswer": {
+    "message": "No answer"
+  },
+  "checkDevicesFound": {
+    "message": "$ARG$ found",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchDevices": {
+    "message": "Search again"
+  },
+  "searchDone": {
+    "message": "The device list is up to date."
+  },
+  "castSending": {
+    "message": "Sending to $ARG$…",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castStarted": {
+    "message": "sjurygg casts to $ARG$.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castQueued": {
+    "message": "Added to the queue of $ARG$.",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNoYoutube": {
+    "message": "YouTube casts are not available yet. This version of sjurygg cannot cast a YouTube video."
+  },
+  "errNoCapture": {
+    "message": "Tab capture is not available yet. sjurygg2go cannot cast this video."
+  },
+  "errUnsupported": {
+    "message": "This version of sjurygg cannot cast a video of a web page. A sjurygg update adds it. Casts that sjurygg started already show here."
+  },
+  "errUnknownDevice": {
+    "message": "sjurygg does not know this device now. Click Search again."
+  },
+  "errUnknownSession": {
+    "message": "This cast has stopped."
+  },
+  "errOldDaemon": {
+    "message": "sjuryggd is too old for this cast. Stop it with pkill -x sjuryggd, then cast again: the new sjuryggd starts by itself. This also stops all other casts of sjurygg."
+  },
+  "errNoVideo": {
+    "message": "sjurygg2go cannot cast this video."
+  },
+  "errConnectFailed": {
+    "message": "sjurygg cannot connect to the TV. Make sure that the TV is on, then cast again."
+  },
+  "errKeyChanged": {
+    "message": "The TV has a new key, and sjurygg does not trust it. If you installed the TV app again, run: $CMD$, then cast again. If you did not, another device may pretend to be the TV: then do not run it.",
+    "placeholders": {
+      "cmd": {
+        "content": "$1"
+      }
+    }
+  },
+  "errOther": {
+    "message": "sjurygg: $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "castingTo": {
+    "message": "Casting to $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "seek": {
+    "message": "Position"
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "volume": {
+    "message": "Volume"
+  },
+  "subtitles": {
+    "message": "Subtitles"
+  },
+  "hostExitedTitle": {
+    "message": "The sjurygg2go host stopped"
+  },
+  "hostExitedText": {
+    "message": "The browser started the host, but the host stopped. Click Try again to start it again."
+  },
+  "checkStopped": {
+    "message": "Stopped"
+  },
+  "details": {
+    "message": "Details"
+  },
+  "aDevice": {
+    "message": "a device"
+  },
+  "moreHostsText": {
+    "message": "This page plays video from:"
+  },
+  "allowMore": {
+    "message": "Allow these sites too"
+  },
+  "allowedMoreTitle": {
+    "message": "Allowed: $ARG$",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowedMoreText": {
+    "message": "Reload the page so that sjurygg2go finds the video in the frames of these sites. If the popup then shows one more site, allow it too."
+  },
+  "castAnother": {
+    "message": "Cast another video from this page"
+  },
+  "castNotePlayOn": {
+    "message": "The tab video is paused. Stop plays it on from the TV position."
+  },
+  "castNoteStayPaused": {
+    "message": "The tab video is paused. Stop puts it at the TV position, and it stays paused."
+  },
+  "busyTitle": {
+    "message": "$ARG$ is playing",
+    "placeholders": {
+      "arg": {
+        "content": "$1"
+      }
+    }
+  },
+  "busyText": {
+    "message": "$ITEM$ is on the TV. What should happen with \"$TITLE$\"?",
+    "placeholders": {
+      "item": {
+        "content": "$1"
+      },
+      "title": {
+        "content": "$2"
+      }
+    }
+  },
+  "busyTextNoItem": {
+    "message": "What should happen with \"$TITLE$\"?",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "busyAppend": {
+    "message": "Add to the queue"
+  },
+  "busyReplace": {
+    "message": "Replace and play now"
+  },
+  "busyRemember": {
+    "message": "Remember my choice"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "send": {
+    "message": "Send"
+  },
+  "upNext": {
+    "message": "Up next"
+  },
+  "mutedNote": {
+    "message": "The browser allowed play only without sound. Unmute the video in the player of the page."
+  }
+}

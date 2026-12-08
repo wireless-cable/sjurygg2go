@@ -1,0 +1,15 @@
+name: Accessibility barrier
+description: Something you cannot do with your assistive technology or settings.
+labels: [accessibility]
+body:
+  - type: input
+    id: browser
+    attributes: {label: Browser and version}
+    validations: {required: true}
+  - type: input
+    id: at
+    attributes: {label: Assistive technology or setting, placeholder: "Orca 48, keyboard only, high contrast"}
+  - type: textarea
+    id: barrier
+    attributes: {label: What you could not do}
+    validations: {required: true}
