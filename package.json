@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "node --test 'extension/test/*.test.mjs'",
-    "build": "node extension/build.mjs"
+    "build": "node extension/build.mjs",
+    "deps": "zsh packaging/deps.zsh"
   },
   "devDependencies": {
     "chrome-types": "0.1.468",
