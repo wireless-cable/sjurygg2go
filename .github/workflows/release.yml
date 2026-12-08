@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   release:
+    if: github.repository == 'wireless-cable/sjurygg2go'
     runs-on: ubuntu-latest
     permissions:
       contents: write
