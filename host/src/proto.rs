@@ -232,9 +232,8 @@ impl Request {
                 video_id,
                 start,
                 title,
-                mode,
+                ..
             } => {
-                no_dialog(*mode)?;
                 short("device", device)?;
                 let ok = video_id.len() == 11
                     && video_id
@@ -292,10 +291,10 @@ fn short(field: &str, s: &str) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// Only `cast.url` has the mode `dialog` (ARCHITECTURE.md §5.1).
+/// Only `cast.url` and `cast.youtube` have the mode `dialog` (ARCHITECTURE.md §5.1).
 fn no_dialog(mode: Mode) -> Result<(), Refusal> {
     if mode == Mode::Dialog {
-        return Err(invalid("mode dialog is only for cast.url"));
+        return Err(invalid("mode dialog is only for cast.url and cast.youtube"));
     }
     Ok(())
 }
@@ -704,8 +703,7 @@ mod tests {
             (r#"{"v":1,"id":1,"type":"queue.remember","mode":"dialog"}"#.into(), "invalid_message"),
             (r#"{"v":1,"id":1,"type":"queue.remember"}"#.into(), "invalid_message"),
             (cast("https://a/v.mp4", "{}").replace(r#""mode":"ask""#, r#""mode":"Dialog""#), "invalid_message"),
-            // dialog only for cast.url; no control character (also NUL) in a short string.
-            (r#"{"v":1,"id":1,"type":"cast.youtube","device":"d","video_id":"dQw4w9WgXcQ","start":null,"title":"t","mode":"dialog"}"#.into(), "invalid_message"),
+            // dialog only for cast.url and cast.youtube; no control character (also NUL) in a short string.
             (r#"{"v":1,"id":1,"type":"capture.start","device":"d","mime":"video/webm","title":"t","mode":"dialog"}"#.into(), "invalid_message"),
             (cast("https://a/v.mp4", "{}").replace(r#""device":"d""#, r#""device":"d\u0000x""#), "invalid_message"),
             (r#"{"v":1,"id":1,"type":"hello","browser":"b\nx","extension_version":"1"}"#.into(), "invalid_message"),

@@ -403,7 +403,7 @@ async function cast(tabId: number, frameId: number, videoId: number, deviceId: s
   // ponytail: capture needs the content-script recorder, which does not exist yet (M5).
   if (!req) return { code: src.kind === 'capture' ? 'no_capture' : 'no_video', detail: '' };
   const r = await send(req);
-  // F5: the host gives `unsupported` for each method that sjuryggd does not have. For YouTube, tell which.
+  // `unsupported` for a YouTube cast: the device cannot play YouTube (an FCast device, or no YouTube app).
   if (r.code === 'unsupported' && src.kind === 'youtube') return { code: 'no_youtube', detail: '' };
   if (r.code || !r.session) return r;
   if (remember && (mode === 'append' || mode === 'replace')) {

@@ -4,7 +4,7 @@
 //            IT-S2T-007), the keyboard (IT-L10N-010), the removal of a site (IT-PRV-003), screenshots. The
 //            sources and the start position (IT-SRC-001, IT-SRC-010, IT-CST-001, IT-CST-003, IT-UI-003), the theme
 //            (IT-UI-050), another extension ID (IT-HST-004), the manifest warnings (IT-ARC-004), and the requests of
-//            the extension (IT-PRV-030, Vivaldi only)
+//            the extension (IT-PRV-030, Vivaldi only), a YouTube cast and its errors (IT-S2T-003)
 //   private  private windows (IT-PRV-010)
 //   de zh-TW the popup and the pages in one language (IT-L10N-001): also the red errors errKeyChanged and
 //            errOldDaemon, the status castQueued and "Up next", screenshots
@@ -143,6 +143,7 @@ const deviceClick = (p, name) => p.evaluate(`(() => { const d = document.querySe
   [...document.querySelectorAll('.device')].find((x) => x.querySelector('.ellipsis').textContent === ${JSON.stringify(name)}).click(); return true; })()`);
 /** The CastUrl calls of the fake sjuryggd, as objects. */
 const castCalls = () => calls().split('\n').filter((l) => l.startsWith('CastUrl ')).map((l) => JSON.parse(l.slice(8)));
+const ytCalls = () => calls().split('\n').filter((l) => l.startsWith('CastYouTube ')).map((l) => JSON.parse(l.slice(12)));
 /** Waits up to `ms` for `fn()` to be true. Gives the last value. */
 async function until(fn, ms = 4000) {
   let v;
@@ -820,6 +821,44 @@ const fakeObjects = () => execFileSync('gdbus', ['call', '--session', '--dest', 
   '--method', 'org.freedesktop.DBus.ObjectManager.GetManagedObjects'], { encoding: 'utf8', env: { ...env, DBUS_SESSION_BUS_ADDRESS: env.B2TV_BUS } });
 const ROWS = `JSON.stringify(${POPUP_PROBE_SRC})`;
 const MENU_ERROR = `(() => { const e = document.getElementById('menu-error'); return e.hidden ? '' : e.textContent; })()`;
+
+// IT-S2T-003 (REQ-S2T-003): a YouTube cast and the errors of sjuryggd for it. A local test page cannot have a
+// youtube.com URL, so the driver writes the URL of a YouTube video into the tab state of a local page. The video of
+// the page is paused first: then the content script sends no new report that writes the local URL back.
+async function youtubeCheck(b) {
+  const ID = 'dQw4w9WgXcQ';
+  const id = await openTab(b, 'start.html');
+  await inTab(b, id, `() => { const v = document.querySelector('video'); v.pause(); return true; }`);
+  await sleep(1000);
+  await b.inExt(`chrome.storage.session.get('tab:${id}').then((s) => { const t = s['tab:${id}'];
+    t.frames[0].url = 'https://www.youtube.com/watch?v=${ID}'; return chrome.storage.session.set({ 'tab:${id}': t }); }).then(() => true)`);
+  const cast = async (device, shot) => {
+    const p = await b.popup(id, `${browser}-${shot}`);
+    const rows = JSON.parse(await p.evaluate(ROWS));
+    await front(b, id);
+    const n = ytCalls().length;
+    await deviceClick(p, device);
+    await until(() => ytCalls().length > n);
+    const said = await until(() => p.evaluate(MENU_ERROR));
+    await p.shot(`${browser}-${shot}`);
+    return { rows, c: ytCalls()[n] ?? {}, said };
+  };
+  let r = await cast('Test FCast', 'youtube-fcast');
+  check('IT-S2T-003 control: the popup row of the video says YouTube', r.rows.length === 1 && r.rows[0].startsWith(en('kindYoutube')), r.rows.join(' | '));
+  check('IT-S2T-003 a YouTube video: CastYouTube with the video ID, the title, the start and the mode ask',
+    r.c.video_id === ID && r.c.device === 'fake:tv2' && r.c.mode === 'ask' && r.c.options?.title === 'Long MP4' && typeof r.c.options?.start === 'number',
+    JSON.stringify(r.c));
+  check('IT-S2T-003 an FCast device: the popup says that the device cannot play YouTube videos', r.said === en('errNoYoutube'), r.said);
+  writeFileSync(`${env.B2TV_CALLS}.ytfail`, '');
+  try {
+    r = await cast('Test TV', 'youtube-unavailable');
+  } finally {
+    rmSync(`${env.B2TV_CALLS}.ytfail`, { force: true });
+  }
+  check('IT-S2T-003 YouTubeUnavailable: the popup says that YouTube refused the cast', r.c.device === 'fake:tv1' && r.said === en('errYoutubeUnavailable'),
+    `${r.c.device} "${r.said}"`);
+  await b.inExt(`chrome.tabs.remove(${id}).then(() => true)`);
+}
 
 async function sourceCheck(b) {
   // IT-CST-001: a direct file plays on for some seconds after a seek, with no video event. The cast starts at the
@@ -1553,6 +1592,7 @@ async function vivaldi() {
   await group('castCheck', () => castCheck(api, tabOf('hls.html')));
   await group('connFailCheck', () => connFailCheck(api, tabOf('hls.html'), tabOf('direct.html')));
   await group('sourceCheck', () => sourceCheck(api));
+  await group('youtubeCheck', () => youtubeCheck(api));
   await group('navCheck', () => navCheck(api, tabOf('hls.html')));
   await group('busyCheck', () => busyCheck(api, tabOf('direct.html')));
   await group('hostCheck', () => hostCheck(api, tabOf('direct.html')));
@@ -1733,6 +1773,7 @@ async function firefox() {
   await group('castCheck', () => castCheck(api, tabOf('hls.html')));
   await group('connFailCheck', () => connFailCheck(api, tabOf('hls.html'), tabOf('direct.html')));
   await group('sourceCheck', () => sourceCheck(api));
+  await group('youtubeCheck', () => youtubeCheck(api));
   await group('navCheck', () => navCheck(api, tabOf('hls.html')));
   await group('busyCheck', () => busyCheck(api, tabOf('direct.html')));
   await group('hostCheck', () => hostCheck(api, tabOf('direct.html')));

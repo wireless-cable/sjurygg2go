@@ -75,6 +75,53 @@ impl FakeDaemon {
         OwnedObjectPath::try_from(session_path(2)).map_err(sjurygg_dbus::Error::ZBus)
     }
 
+    /// As sjuryggd 1.1 (sjurygg REQ-WEB-050): an FCast device gives Unsupported, the video ID `unavailable`
+    /// gives YouTubeUnavailable (the lounge interface failed), an option key other than `title` and `start` is
+    /// refused, and `ask` on `cast:abc` follows `already_playing`. Each other call gives session 2.
+    #[zbus(name = "CastYouTube")]
+    fn cast_youtube(
+        &self,
+        video_id: &str,
+        options: HashMap<String, OwnedVariant>,
+        device_id: &str,
+        mode: &str,
+    ) -> Result<OwnedObjectPath, sjurygg_dbus::Error> {
+        let options: BTreeMap<_, _> = options
+            .into_iter()
+            .map(|(k, v)| (k, v.to_string()))
+            .collect();
+        if let Ok(mut c) = self.calls.lock() {
+            c.push(format!(
+                "CastYouTube {video_id} {options:?} {device_id} {mode}"
+            ));
+        }
+        if let Some(k) = options
+            .keys()
+            .find(|k| !["title", "start"].contains(&k.as_str()))
+        {
+            return Err(sjurygg_dbus::Error::InvalidArgument(format!("option {k}")));
+        }
+        if device_id.starts_with("fcast:") {
+            return Err(sjurygg_dbus::Error::Unsupported(
+                "an FCast device cannot play a YouTube video (REQ-WEB-090)".into(),
+            ));
+        }
+        let setting = self
+            .already_playing
+            .lock()
+            .map(|s| s.clone())
+            .unwrap_or_default();
+        if device_id == "cast:abc" && mode == "ask" && setting == "ask" {
+            return Err(sjurygg_dbus::Error::AskUser);
+        }
+        if video_id == "unavailable" {
+            return Err(sjurygg_dbus::Error::YouTubeUnavailable(
+                "YouTube did not accept the cast.".into(),
+            ));
+        }
+        OwnedObjectPath::try_from(session_path(2)).map_err(sjurygg_dbus::Error::ZBus)
+    }
+
     fn set_setting(&self, key: &str, value: OwnedVariant) {
         if let Ok(mut c) = self.calls.lock() {
             c.push(format!("SetSetting {key} {}", *value));
@@ -403,15 +450,6 @@ async fn it_hst_end_to_end() -> R {
         .await?;
     assert_eq!(error_code(&r), "unknown_session", "{r}");
 
-    // Not in sjuryggd yet.
-    let r = host
-        .ask(
-            json!({"v":1,"id":17,"type":"cast.youtube","device":"cast:abc","video_id":"dQw4w9WgXcQ",
-            "start":null,"title":"t","mode":"ask"}),
-        )
-        .await?;
-    assert_eq!(error_code(&r), "unsupported", "{r}");
-
     // A bad message gives an error, and the host goes on.
     host.send_raw(b"{not json")?;
     let r = host.next_of("result").await?;
@@ -499,6 +537,7 @@ async fn it_hst_end_to_end() -> R {
     assert_eq!(r["state"], "paused", "{r}");
 
     cast_checks(&mut host, &calls, &tmp, &fake, &other).await?;
+    youtube_checks(&mut host, &calls, &tmp, &fake).await?;
 
     // sjuryggd leaves the bus. One push without id: no_daemon, so the extension forgets the sessions. Then a
     // new owner gives a devices push again.
@@ -786,6 +825,104 @@ async fn cast_checks(
             "{reason}"
         );
     }
+    Ok(())
+}
+
+/// `cast.youtube` to `CastYouTube` (REQ-S2T-003, sjurygg REQ-WEB-050): the options, `Unsupported`,
+/// `YouTubeUnavailable`, `AskUser` and the dialog of the menu path.
+async fn youtube_checks(
+    host: &mut Host,
+    calls: &Arc<Mutex<Vec<String>>>,
+    tmp: &Path,
+    fake: &zbus::Connection,
+) -> R {
+    let taken = || -> R<Vec<String>> {
+        Ok(std::mem::take(
+            &mut *calls.lock().map_err(|e| e.to_string())?,
+        ))
+    };
+    let iface = fake
+        .object_server()
+        .interface::<_, FakeDaemon>(DAEMON_PATH)
+        .await?;
+    *iface
+        .get()
+        .await
+        .already_playing
+        .lock()
+        .map_err(|e| e.to_string())? = "ask".into();
+    taken()?;
+    let yt = |id: u64, video: &str, device: &str, mode: &str| {
+        json!({"v":1,"id":id,"type":"cast.youtube","device":device,"video_id":video,"start":12.5,"title":"Clip",
+            "mode":mode})
+    };
+    // A free device: a new session, the item plays now.
+    let r = host.ask(yt(50, "dQw4w9WgXcQ", "cast:free", "ask")).await?;
+    assert_eq!(
+        (r["ok"].clone(), r["session"].clone(), r["mode"].clone()),
+        (json!(true), json!("2"), json!("replace")),
+        "{r}"
+    );
+    assert_eq!(
+        taken()?,
+        [r#"CastYouTube dQw4w9WgXcQ {"start": "12.5", "title": "\"Clip\""} cast:free ask"#]
+    );
+    // Live or no position: no start.
+    let mut live = yt(51, "dQw4w9WgXcQ", "cast:free", "ask");
+    live["start"] = Value::Null;
+    assert_eq!(host.ask(live).await?["ok"], true);
+    assert_eq!(
+        taken()?,
+        [r#"CastYouTube dQw4w9WgXcQ {"title": "\"Clip\""} cast:free ask"#]
+    );
+    // The errors of sjuryggd, with their text.
+    let r = host.ask(yt(52, "dQw4w9WgXcQ", "fcast:x", "ask")).await?;
+    assert_eq!(
+        (error_code(&r), r["error"]["detail"].as_str()),
+        (
+            "unsupported",
+            Some("an FCast device cannot play a YouTube video (REQ-WEB-090)")
+        ),
+        "{r}"
+    );
+    let r = host
+        .ask(yt(53, "unavailable", "cast:abc", "replace"))
+        .await?;
+    assert_eq!(
+        (error_code(&r), r["error"]["detail"].as_str()),
+        (
+            "youtube_unavailable",
+            Some("YouTube did not accept the cast.")
+        ),
+        "{r}"
+    );
+    let r = host.ask(yt(54, "dQw4w9WgXcQ", "cast:abc", "ask")).await?;
+    assert_eq!(error_code(&r), "ask_user", "{r}");
+    let r = host
+        .ask(yt(55, "dQw4w9WgXcQ", "cast:abc", "append"))
+        .await?;
+    assert_eq!(
+        (&r["session"], &r["mode"]),
+        (&json!("2"), &json!("append")),
+        "{r}"
+    );
+    taken()?;
+    // The menu path: the dialog on the busy device, then CastYouTube again with the choice.
+    std::fs::write(tmp.join("dialog-out"), "append\n")?;
+    std::fs::write(tmp.join("dialog-code"), "0")?;
+    let r = host
+        .ask(yt(56, "dQw4w9WgXcQ", "cast:abc", "dialog"))
+        .await?;
+    assert_eq!(
+        (&r["session"], &r["mode"]),
+        (&json!("2"), &json!("append")),
+        "{r}"
+    );
+    let c = taken()?;
+    assert!(
+        c.len() == 2 && c[0].ends_with("cast:abc ask") && c[1].ends_with("cast:abc append"),
+        "{c:?}"
+    );
     Ok(())
 }
 

@@ -4,8 +4,10 @@
 import { HOST_NAME, VERSION, isHostMessage, type HostMessage, type Request } from '../shared/proto.ts';
 
 const TIMEOUT_MS = 15_000;
-/** The dialog limit of the host (300 s) and two D-Bus calls of 20 s. */
-const DIALOG_MS = 345_000;
+/** `cast.youtube`: the host waits up to 30 s for `CastYouTube`, and sjuryggd up to 23 s for the YouTube app. */
+const YOUTUBE_MS = 40_000;
+/** The dialog limit of the host (300 s), two cast calls of up to 30 s and one D-Bus call of 20 s. */
+const DIALOG_MS = 375_000;
 const RETRY_MAX_MS = 60_000;
 /** Open requests at most. The host runs 16 at a time. */
 const MAX_PENDING = 64;
@@ -73,7 +75,8 @@ function connect(): chrome.runtime.Port | null {
  * mode `dialog` waits for the user in the sjurygg dialog: the host closes it after 300 s.
  */
 export function request(req: Request): Promise<HostMessage> {
-  const wait = req.type === 'cast.url' && req.mode === 'dialog' ? DIALOG_MS : TIMEOUT_MS;
+  const cast = req.type === 'cast.url' || req.type === 'cast.youtube';
+  const wait = cast && req.mode === 'dialog' ? DIALOG_MS : req.type === 'cast.youtube' ? YOUTUBE_MS : TIMEOUT_MS;
   if (pending.size >= MAX_PENDING) return Promise.reject(new Error('unavailable'));
   const id = nextId++;
   return new Promise((resolve, reject) => {

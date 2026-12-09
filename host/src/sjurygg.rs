@@ -22,6 +22,8 @@ use tokio::sync::{OwnedSemaphorePermit, mpsc};
 
 /// The longest wait for sjuryggd. Then the answer is `unavailable`.
 const CALL_TIMEOUT: Duration = Duration::from_secs(20);
+/// The limit of `CastYouTube`: sjuryggd waits up to 23 s for the YouTube app, then answers.
+const YOUTUBE_TIMEOUT: Duration = Duration::from_secs(30);
 /// The longest wait for the user in the sjurygg queue dialog. Then the host closes it: `cancelled`.
 pub const DIALOG_TIMEOUT: Duration = Duration::from_secs(300);
 const BUS: &str = "org.freedesktop.DBus";
@@ -110,7 +112,7 @@ impl Daemon {
                 Ok(c) => timed(CALL_TIMEOUT, self.control(session, c)).await,
                 Err(e) => Err(e),
             },
-            Request::CastUrl { mode, device, .. } => {
+            Request::CastUrl { mode, device, .. } | Request::CastYoutube { mode, device, .. } => {
                 return match self.cast(&req, *mode, device, permit).await {
                     Ok((session, used)) => Event::Result {
                         id: Some(id),
@@ -123,10 +125,9 @@ impl Daemon {
                 };
             }
             Request::QueueRemember { mode } => timed(CALL_TIMEOUT, self.remember(*mode)).await,
-            // ponytail: sjuryggd has no CastYouTube (REQ-S2T-003, REQ-S2T-004) or CastStream (REQ-S2T-005) yet
-            // (ARCHITECTURE.md §5.1). Implement here when sjurygg has them.
-            Request::CastYoutube { .. }
-            | Request::CaptureStart { .. }
+            // ponytail: sjuryggd has no CastStream (REQ-S2T-005) yet (ARCHITECTURE.md §5.1). Implement here when
+            // sjurygg has it.
+            Request::CaptureStart { .. }
             | Request::CaptureChunk { .. }
             | Request::CaptureEnd { .. } => Err(Refusal::new(
                 "unsupported",
@@ -136,9 +137,10 @@ impl Daemon {
         Event::answer(Some(id), r)
     }
 
-    /// `cast.url`: `CastUrl` with the mode of the request. For `dialog`, a busy device (`AskUser`) gets the sjurygg
-    /// dialog, then `CastUrl` again with the choice of the user (ARCHITECTURE.md §5.1). Gives the session number and
-    /// the queue choice that sjuryggd used: `append` only when the device played before the call (§4.1).
+    /// `cast.url` and `cast.youtube`: `CastUrl` or `CastYouTube` with the mode of the request. For `dialog`, a busy
+    /// device (`AskUser`) gets the sjurygg dialog, then the call again with the choice of the user (ARCHITECTURE.md
+    /// §5.1). Gives the session number and the queue choice that sjuryggd used: `append` only when the device played
+    /// before the call (§4.1).
     async fn cast(
         &self,
         req: &Request,
@@ -150,11 +152,16 @@ impl Daemon {
         // ponytail: a session that starts or ends between this read and CastUrl gives the wrong word. Upgrade: sjurygg
         // gives the queue mode in the CastUrl answer.
         let busy = mode != Mode::Replace && timed(CALL_TIMEOUT, self.busy(device)).await?;
-        match timed(CALL_TIMEOUT, self.cast_url(req, mode.dbus())).await {
+        // CastYouTube waits up to 23 s for the YouTube app (sjurygg REQ-WEB-050).
+        let limit = match req {
+            Request::CastYoutube { .. } => YOUTUBE_TIMEOUT,
+            _ => CALL_TIMEOUT,
+        };
+        match timed(limit, self.cast_url(req, mode.dbus())).await {
             Err(e) if e.code == "ask_user" && mode == Mode::Dialog => {
                 drop(permit.take());
                 let choice = ask_queue(device, &sjurygg_dbus::search_dirs()).await?;
-                let session = timed(CALL_TIMEOUT, self.cast_url(req, choice)).await?;
+                let session = timed(limit, self.cast_url(req, choice)).await?;
                 Ok((session, choice))
             }
             Ok(session) => {
@@ -198,50 +205,67 @@ impl Daemon {
         })
     }
 
+    /// `CastUrl` for `cast.url`, `CastYouTube` for `cast.youtube`. Gives the session number.
     async fn cast_url(&self, req: &Request, mode: &str) -> Result<String, Refusal> {
-        let Request::CastUrl {
-            device,
-            url,
-            kind,
-            title,
-            page_url,
-            start,
-            headers,
-            ..
-        } = req
-        else {
-            return Err(Refusal::new("invalid_message", "not a cast.url request"));
-        };
-        let kind = match kind {
-            Kind::File => "file",
-            Kind::Hls => "hls",
-            // sjuryggd answers UrlRefused until sjurygg REQ-WEB-080.
-            Kind::Dash => "dash",
-        };
-        let headers: HashMap<&str, &str> = headers
-            .0
-            .iter()
-            .map(|(k, v)| (k.as_str(), v.as_str()))
-            .collect();
-        let mut options: HashMap<&str, Variant<'_>> =
-            HashMap::from([("title", Variant::from(title.as_str()))]);
-        if !page_url.0.is_empty() {
-            options.insert("page_url", Variant::from(page_url.0.as_str()));
-        }
-        if let Some(s) = start {
-            options.insert("start", Variant::from(*s));
-        }
-        let path = Daemon1Proxy::new(self.conn()?)
+        let proxy = Daemon1Proxy::new(self.conn()?)
             .await
-            .map_err(zbus_refusal)?
-            .cast_url(&url.0, kind, headers, options, device, mode)
-            .await
-            .map_err(daemon_refusal)?;
+            .map_err(zbus_refusal)?;
+        let path = match req {
+            Request::CastUrl {
+                device,
+                url,
+                kind,
+                title,
+                page_url,
+                start,
+                headers,
+                ..
+            } => {
+                let kind = match kind {
+                    Kind::File => "file",
+                    Kind::Hls => "hls",
+                    // sjuryggd answers UrlRefused until sjurygg REQ-WEB-080.
+                    Kind::Dash => "dash",
+                };
+                let headers: HashMap<&str, &str> = headers
+                    .0
+                    .iter()
+                    .map(|(k, v)| (k.as_str(), v.as_str()))
+                    .collect();
+                let mut options: HashMap<&str, Variant<'_>> =
+                    HashMap::from([("title", Variant::from(title.as_str()))]);
+                if !page_url.0.is_empty() {
+                    options.insert("page_url", Variant::from(page_url.0.as_str()));
+                }
+                if let Some(s) = start {
+                    options.insert("start", Variant::from(*s));
+                }
+                proxy
+                    .cast_url(&url.0, kind, headers, options, device, mode)
+                    .await
+            }
+            Request::CastYoutube {
+                device,
+                video_id,
+                start,
+                title,
+                ..
+            } => {
+                let mut options: HashMap<&str, Variant<'_>> =
+                    HashMap::from([("title", Variant::from(title.as_str()))]);
+                if let Some(s) = start {
+                    options.insert("start", Variant::from(*s));
+                }
+                proxy.cast_youtube(video_id, options, device, mode).await
+            }
+            _ => return Err(Refusal::new("invalid_message", "not a cast request")),
+        }
+        .map_err(daemon_refusal)?;
         path.as_str()
             .strip_prefix(&format!("{DAEMON_PATH}/session/"))
             .and_then(session_number)
             .map(|n| n.to_string())
-            .ok_or_else(|| Refusal::new("sjurygg_error", "CastUrl gave no session path"))
+            .ok_or_else(|| Refusal::new("sjurygg_error", "sjuryggd gave no session path"))
     }
 
     /// "Remember my choice": the sjurygg setting `already_playing` (REQ-UI-020, REQ-S2T-007).
@@ -651,6 +675,10 @@ fn refusal(e: Error) -> Refusal {
         Error::UnknownDevice(d) => ("unknown_device", d),
         Error::InvalidArgument(d) => ("invalid_argument", d),
         Error::Unavailable(d) => ("unavailable", d),
+        // sjurygg REQ-WEB-050: the YouTube lounge interface failed. `d` is a fixed text with no token.
+        Error::YouTubeUnavailable(d) => ("youtube_unavailable", d),
+        // The device cannot play it: an FCast device, or no YouTube app.
+        Error::Unsupported(d) => ("unsupported", d),
         Error::InvalidUri(d) | Error::NotManual(d) | Error::SettingsFile(d) => ("sjurygg_error", d),
         Error::ZBus(e) => {
             let name = match &e {

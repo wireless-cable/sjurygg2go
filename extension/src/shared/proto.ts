@@ -42,7 +42,7 @@ export type Request =
 export interface HostError {
   /** `invalid_message`, `invalid_url`, `invalid_header`, `unsupported`, `no_daemon`, `no_session_bus`,
    * `unknown_session`, `old_daemon`, `unknown_device`, `ask_user`, `url_refused`, `cancelled`, `invalid_argument`,
-   * `unavailable`, `sjurygg_error`, and for a session: `connect_failed`, `key_changed`, `device_lost`, `item_failed`, `item_stopped`,
+   * `unavailable`, `youtube_unavailable`, `sjurygg_error`, and for a session: `connect_failed`, `key_changed`, `device_lost`, `item_failed`, `item_stopped`,
    * `ffmpeg_missing`. */
   code: string;
   detail: string;
@@ -132,6 +132,7 @@ const ERROR_KEYS: Record<string, string> = {
   unsupported: 'errUnsupported', no_host: 'hostMissingTitle', host_exited: 'hostExitedTitle', no_daemon: 'noDaemonTitle', unavailable: 'noDaemonTitle',
   no_session_bus: 'noBusTitle', unknown_device: 'errUnknownDevice', unknown_session: 'errUnknownSession', old_daemon: 'errOldDaemon', no_video: 'errNoVideo',
   private: 'privateTitle', connect_failed: 'errConnectFailed', no_youtube: 'errNoYoutube', no_capture: 'errNoCapture',
+  youtube_unavailable: 'errYoutubeUnavailable',
 };
 
 /** The message key and its substitutions for an error code: give them to `t()`. An unknown code gives `errOther`. */
@@ -197,7 +198,7 @@ export function castRequest(src: Source, video: Video, device: string, pageUrl: 
   const start = video.live ? null : Math.max(0, video.position);
   switch (src.kind) {
     case 'youtube':
-      return { type: 'cast.youtube', device, video_id: src.id, start, title, mode: mode === 'dialog' ? 'ask' : mode };
+      return { type: 'cast.youtube', device, video_id: src.id, start, title, mode };
     case 'file':
     case 'hls':
     case 'dash': {

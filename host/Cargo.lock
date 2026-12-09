@@ -474,8 +474,8 @@ dependencies = [
 
 [[package]]
 name = "sjurygg-core"
-version = "1.0.0"
-source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.0.0#4a160c8c74060c57c528a9dfca3f64847be33d73"
+version = "1.1.0"
+source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.1.0#8706970f9959e57944364fd1bb325cb2fe4d72d3"
 dependencies = [
  "serde",
  "thiserror",
@@ -484,8 +484,8 @@ dependencies = [
 
 [[package]]
 name = "sjurygg-dbus"
-version = "1.0.0"
-source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.0.0#4a160c8c74060c57c528a9dfca3f64847be33d73"
+version = "1.1.0"
+source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.1.0#8706970f9959e57944364fd1bb325cb2fe4d72d3"
 dependencies = [
  "async-trait",
  "serde",
@@ -497,8 +497,8 @@ dependencies = [
 
 [[package]]
 name = "sjurygg-win"
-version = "1.0.0"
-source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.0.0#4a160c8c74060c57c528a9dfca3f64847be33d73"
+version = "1.1.0"
+source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.1.0#8706970f9959e57944364fd1bb325cb2fe4d72d3"
 dependencies = [
  "tokio",
  "windows-sys",
@@ -506,7 +506,7 @@ dependencies = [
 
 [[package]]
 name = "sjurygg2go-host"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "futures-util",
  "serde",

@@ -1,16 +1,18 @@
 # A fake sjuryggd for the browser tests (ARCHITECTURE.md §9). It serves the part of the sjurygg D-Bus interface
-# that the host uses: Daemon1.ListDevices, CastUrl, GetSettings, SetSetting and DevicesChanged, the Session1 objects at
+# that the host uses: Daemon1.ListDevices, CastUrl, CastYouTube, GetSettings, SetSetting and DevicesChanged, the Session1 objects at
 # …/session/<n> with their Error and Ended signals, and ObjectManager.GetManagedObjects. Keep the shapes in sync with
 # the fake of host/tests/host.rs.
 # Usage: python3 -I fake_sjuryggd.py <calls-file>      (on the bus of DBUS_SESSION_BUS_ADDRESS)
-# Each method call adds one line to <calls-file>: the method and its arguments (CastUrl: one JSON object).
+# Each method call adds one line to <calls-file>: the method and its arguments (CastUrl, CastYouTube: one JSON object).
 # At the start, session 1 of another client plays on fake:tv1. A device with a session is "playing".
 # CastUrl works as in sjuryggd: kind dash gives UrlRefused, an option key or header name that sjuryggd does not
 # know gives InvalidArgument, mode ask on a playing device follows the setting
 # already_playing (default ask: AskUser), append adds to the queue of the device session, replace replaces it.
 # A file <calls-file>.refuse makes each CastUrl give UrlRefused. Stop sends Ended(stopped, Position), then the object
 # goes away, as in sjuryggd. With a file <calls-file>.silent, Stop sends no Ended (a later call gets UnknownObject).
-# With a file <calls-file>.old, CastUrl gives UnknownMethod, as a sjuryggd from before CastUrl.
+# With a file <calls-file>.old, CastUrl and CastYouTube give UnknownMethod, as a sjuryggd from before CastUrl.
+# CastYouTube works as CastUrl, with the options title and start. An FCast device gives Unsupported. With a file
+# <calls-file>.ytfail, it gives YouTubeUnavailable before the queue choice (sjuryggd gives it after the choice).
 # With a file <calls-file>.keychanged, a new session does not connect: it stays "connecting", then sends
 # Error(KeyChanged, [device]) and Ended(connect_failed, 0), and goes away.
 # Signals: SIGHUP starts session 1 again. SIGUSR1 adds a device, SIGUSR2 removes all devices; both send
@@ -45,6 +47,8 @@ XML = f'''<node>
 <method name="CastUrl"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{{ss}}" direction="in"/>
 <arg type="a{{sv}}" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/>
 <arg type="o" direction="out"/></method>
+<method name="CastYouTube"><arg type="s" direction="in"/><arg type="a{{sv}}" direction="in"/><arg type="s" direction="in"/>
+<arg type="s" direction="in"/><arg type="o" direction="out"/></method>
 <method name="SetSetting"><arg type="s" direction="in"/><arg type="v" direction="in"/></method>
 <method name="GetSettings"><arg type="a{{sv}}" direction="out"/></method>
 <signal name="DevicesChanged"/></interface>
@@ -140,7 +144,28 @@ def cast_url(params, inv):
         return inv.return_dbus_error(ERR + 'InvalidArgument', 'unknown key ' + unknown[0])
     if device not in [d[0] for d in devices]:
         return inv.return_dbus_error(ERR + 'UnknownDevice', device)
-    title = options.get('title', '')
+    # A Google Cast receiver gives the duration -1 for a live stream, and sjuryggd passes it on.
+    enqueue(device, options.get('title', ''), options, mode, -1.0 if url.endswith('/live.m3u8') else 4.0, inv)
+
+
+def cast_youtube(params, inv):
+    video_id, options, device, mode = params.unpack()
+    record('CastYouTube', json.dumps({'video_id': video_id, 'options': options, 'device': device, 'mode': mode},
+                                     sort_keys=True))
+    unknown = sorted(set(options) - {'title', 'start'})
+    if unknown:
+        return inv.return_dbus_error(ERR + 'InvalidArgument', 'unknown key ' + unknown[0])
+    protocol = next((d[2] for d in devices if d[0] == device), None)
+    if protocol is None:
+        return inv.return_dbus_error(ERR + 'UnknownDevice', device)
+    if protocol == 'fcast':
+        return inv.return_dbus_error(ERR + 'Unsupported', 'an FCast device cannot play a YouTube video (REQ-WEB-090)')
+    if os.path.exists(calls_file + '.ytfail'):
+        return inv.return_dbus_error(ERR + 'YouTubeUnavailable', 'YouTube did not accept the cast.')
+    enqueue(device, options.get('title') or video_id, options, mode, 4.0, inv)
+
+
+def enqueue(device, title, options, mode, duration, inv):
     n = session_of(device)
     if n is not None and mode == 'ask':
         mode = settings['already_playing']
@@ -149,8 +174,7 @@ def cast_url(params, inv):
     if n is None:
         n = next_n[0]
         next_n[0] += 1
-        # A Google Cast receiver gives the duration -1 for a live stream, and sjuryggd passes it on.
-        start_session(n, device, title, options.get('start', 0.0), -1.0 if url.endswith('/live.m3u8') else 4.0)
+        start_session(n, device, title, options.get('start', 0.0), duration)
         if os.path.exists(calls_file + '.keychanged'):
             sessions[n].update(State='connecting', Position=0.0)
             GLib.timeout_add(300, lambda: fail_connect(n, device) or GLib.SOURCE_REMOVE)
@@ -173,10 +197,12 @@ def daemon_call(conn, sender, path, iface, method, params, inv):
     if method == 'GetManagedObjects':
         objects = {path_of(n): {S1: props(n)} for n in sessions}
         return inv.return_value(GLib.Variant('(a{oa{sa{sv}}})', (objects,)))
-    if method == 'CastUrl' and os.path.exists(calls_file + '.old'):
+    if method in ('CastUrl', 'CastYouTube') and os.path.exists(calls_file + '.old'):
         return inv.return_dbus_error('org.freedesktop.DBus.Error.UnknownMethod', f"Unknown method '{method}'")
     if method == 'CastUrl':
         return cast_url(params, inv)
+    if method == 'CastYouTube':
+        return cast_youtube(params, inv)
     if method == 'GetSettings':
         return inv.return_value(GLib.Variant('(a{sv})', ({k: GLib.Variant('s', v) for k, v in settings.items()},)))
     if method == 'SetSetting':

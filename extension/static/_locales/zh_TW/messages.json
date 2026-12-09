@@ -463,7 +463,10 @@
     }
   },
   "errNoYoutube": {
-    "message": "目前還不能投放 YouTube 影片。這個版本的 sjurygg 無法投放 YouTube 影片。"
+    "message": "這部裝置無法播放 YouTube 影片。sjurygg 只能將 YouTube 影片投放到裝有 YouTube 應用程式的 Google Cast 裝置。"
+  },
+  "errYoutubeUnavailable": {
+    "message": "YouTube 拒絕了這次投放。YouTube 投放可能隨時失效，且不會事先通知。"
   },
   "errNoCapture": {
     "message": "目前還不能擷取分頁。sjurygg2go 無法投放這部影片。"

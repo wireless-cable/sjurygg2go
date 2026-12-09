@@ -122,10 +122,10 @@ test('castRequest: the host request for each source (ARCHITECTURE.md §4.1)', ()
   const yt = castRequest({ kind: 'youtube', id: 'dQw4w9WgXcQ' }, video, 'd', '');
   assert.deepEqual([yt.type, yt.video_id, yt.start], ['cast.youtube', 'dQw4w9WgXcQ', 12.5]);
   for (const kind of ['capture', 'drm', 'none']) assert.equal(castRequest({ kind }, video, 'd', ''), null);
-  // The mode of the popup sheet and of the menu (dialog). YouTube has no dialog mode in the host.
+  // The mode of the popup sheet and of the menu (dialog), also for YouTube.
   assert.equal(castRequest(hls, video, 'd', '', 'replace').mode, 'replace');
   assert.equal(castRequest(hls, video, 'd', '', 'dialog').mode, 'dialog');
-  assert.equal(castRequest({ kind: 'youtube', id: 'dQw4w9WgXcQ' }, video, 'd', '', 'dialog').mode, 'ask');
+  assert.equal(castRequest({ kind: 'youtube', id: 'dQw4w9WgXcQ' }, video, 'd', '', 'dialog').mode, 'dialog');
 });
 
 test('isHostMessage: the session of a cast result and session.ended', () => {
@@ -144,6 +144,7 @@ test('isHostMessage: the session of a cast result and session.ended', () => {
 test('errorMessage: the message key of an error code, errOther with the detail for an unknown code', () => {
   assert.deepEqual(errorMessage('unsupported', 'x'), ['errUnsupported']);
   assert.deepEqual(errorMessage('no_youtube', ''), ['errNoYoutube'], 'F5');
+  assert.deepEqual(errorMessage('youtube_unavailable', 'x'), ['errYoutubeUnavailable']);
   assert.deepEqual(errorMessage('no_capture', ''), ['errNoCapture'], 'F5');
   assert.deepEqual(errorMessage('no_video', ''), ['errNoVideo']);
   assert.deepEqual(errorMessage('sjurygg_error', 'D-Bus: no'), ['errOther', 'D-Bus: no']);
@@ -161,7 +162,7 @@ test('errorMessage: the message key of an error code, errOther with the detail f
   }
   // Each key is in the English messages.
   const en = JSON.parse(readFileSync(new URL('../static/_locales/en/messages.json', import.meta.url), 'utf8'));
-  for (const code of ['unsupported', 'no_host', 'host_exited', 'no_daemon', 'unavailable', 'no_session_bus', 'unknown_device', 'unknown_session', 'no_video', 'private', 'connect_failed', 'key_changed', 'no_youtube', 'no_capture', 'x']) {
+  for (const code of ['unsupported', 'no_host', 'host_exited', 'no_daemon', 'unavailable', 'no_session_bus', 'unknown_device', 'unknown_session', 'no_video', 'private', 'connect_failed', 'key_changed', 'no_youtube', 'youtube_unavailable', 'no_capture', 'x']) {
     assert.ok(Object.hasOwn(en, errorMessage(code, 'd')[0]), code);
   }
 });

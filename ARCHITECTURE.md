@@ -133,10 +133,10 @@ devices, the last known name of each device, and the sjurygg sessions. The popup
 
 - `refresh` sends a new `devices.list`. The answer is the new host state.
 - `control` sends `session.control` for one session. The answer is the error code, or an empty code.
-- `cast` sends `cast.url` with the mode `ask`, `append` or `replace`, and with `remember` true it then sends
+- `cast` sends `cast.url` or `cast.youtube` with the mode `ask`, `append` or `replace`, and with `remember` true it then sends
   `queue.remember`. The answer is the error code, or an empty code and the session.
 
-Session-to-tab link: the answer to a `cast.url` that started has the session number. The background keeps the link in
+Session-to-tab link: the answer to a `cast.url` or `cast.youtube` that started has the session number. The background keeps the link in
 `storage.session` under `casts`: session number → tab, frame, video ID, page URL, `live`, `follow` and `paused`.
 `follow` is false when the result `mode` is `append` ([§4.1](#41-message-protocol)): the item plays later, so the tab
 video goes on. An `append` keeps the link of that session, so the end of the item on the TV still resumes its tab
@@ -260,12 +260,12 @@ Every message has `v` (protocol version, 1), `id` (number, set by the extension 
 | ext → host | `devices.list` | none |
 | ext → host | `cast.url` | `device`, `url`, `kind` (`file`, `hls`, `dash`), `title`, `page_url`, `start` (seconds or null for live), `headers` (object, only the 4 names of REQ-PRV-020), `mode` (`ask`, `append`, `replace`, `dialog`). `dialog` is for the context menu: on `AskUser` the host runs the sjurygg dialog ([§5.1](#51-new-methods-on-sjuryggdaemon1)). |
 | ext → host | `queue.remember` | `mode` (`append` or `replace`): "Remember my choice" of the popup sheet. The host calls `SetSetting("already_playing", mode)` (REQ-UI-020, REQ-S2T-007). |
-| ext → host | `cast.youtube` | `device`, `video_id`, `start`, `title`, `mode` (not `dialog`) |
+| ext → host | `cast.youtube` | `device`, `video_id` (11 characters of `A-Z a-z 0-9 _ -`), `start`, `title`, `mode` (as in `cast.url`, also `dialog`) |
 | ext → host | `capture.start` | `device`, `mime`, `title`, `mode` (not `dialog`) |
 | ext → host | `capture.chunk` | `session`, `data` (base64, at most 1 MiB decoded) |
 | ext → host | `capture.end` | `session` |
 | ext → host | `session.control` | `session`, `action` (`pause`, `resume`, `stop`, `seek`, `volume`, `text_track`), `value` |
-| host → ext | `result` | `id`, `ok`, `error` (`code`, `detail`), `session` and `mode` (only for a `cast.url` that started: the session number, and `append` or `replace`) |
+| host → ext | `result` | `id`, `ok`, `error` (`code`, `detail`), `session` and `mode` (only for a `cast.url` or `cast.youtube` that started: the session number, and `append` or `replace`) |
 | host → ext | `devices` | `id` (only in the answer to `devices.list`), list of `id`, `name`, `protocol`, `playing` |
 | host → ext | `session` | `session`, `device`, `state`, `position`, `duration`, `live`, `dvr_window`, `text_tracks`, `item`, `up_next`, `place`, `error` (optional: `code`, `detail`) |
 | host → ext | `session.ended` | `session`, `last_position`, `reason` (`stopped`, `finished`, `error`), `error` (only for `error`: `code`, `detail`) |
@@ -322,11 +322,12 @@ After an error the host goes on. Error codes of the host:
 | Code | Cause |
 |---|---|
 | `invalid_message`, `invalid_url`, `invalid_header` | The checks above |
-| `unsupported` | `cast.youtube`, `capture.*`: `sjuryggd` does not have the method yet ([§5.1](#51-new-methods-on-sjuryggdaemon1)) |
-| `cancelled` | `cast.url` with `dialog`: the user cancelled the sjurygg dialog, or it ended with another word, exit code or output, or after 300 s. The extension shows no error. |
+| `unsupported` | `capture.*`: `sjuryggd` does not have the method yet ([§5.1](#51-new-methods-on-sjuryggdaemon1)). `cast.youtube`: the sjuryggd error `Unsupported`: the device cannot play a YouTube video (an FCast device, or no YouTube app). The detail is the reason of `sjuryggd`. |
+| `youtube_unavailable` | `cast.youtube`: the sjuryggd error `YouTubeUnavailable`. The YouTube interface refused the cast or did not answer in time. The detail is a fixed text of `sjuryggd`. |
+| `cancelled` | `cast.url` or `cast.youtube` with `dialog`: the user cancelled the sjurygg dialog, or it ended with another word, exit code or output, or after 300 s. The extension shows no error. |
 | `no_session_bus` | The host cannot connect to the D-Bus session bus |
 | `no_daemon` | `sjuryggd` does not run |
-| `unavailable` | `sjuryggd` did not answer in 20 s, or the sjuryggd error `Unavailable` |
+| `unavailable` | `sjuryggd` did not answer in 20 s (`CastYouTube`: 30 s), or the sjuryggd error `Unavailable` |
 | `unknown_session` | No such session (a `Session1` call) |
 | `old_daemon` | A `Daemon1` call fails with `UnknownMethod`, `UnknownInterface` or `UnknownObject`. The `sjuryggd` that runs is older than the host, for example without `CastUrl`. The popup gives the command that stops it. D-Bus then starts the new `sjuryggd` on the next call. |
 | `unknown_device`, `ask_user`, `invalid_argument`, `url_refused` | The sjuryggd errors `UnknownDevice`, `AskUser`, `InvalidArgument`, `UrlRefused`. `cast.url` with `kind` `dash` gives `url_refused` until sjurygg REQ-WEB-080. |
@@ -370,9 +371,11 @@ The host exits when stdin closes, and then ends all capture sessions it started.
 (REQ-CST-003).
 
 - At most 16 requests run at the same time. The reader waits for a free place, so the input backs up into the
-  browser. A `cast.url` gives back its place before the sjurygg dialog. Requests can end in a different order. Capture chunks of one session must go through one ordered task.
-- Each D-Bus call has a time limit of 20 s. Then the answer is `unavailable`. The sjurygg dialog of `dialog` has a
-  limit of 300 s, then the host stops it (`cancelled`). For such a request the extension waits 345 s, else 15 s.
+  browser. A `cast.url` or `cast.youtube` gives back its place before the sjurygg dialog. Requests can end in a different order. Capture chunks of one session must go through one ordered task.
+- Each D-Bus call has a time limit of 20 s. `CastYouTube` has a limit of 30 s, because `sjuryggd` waits up to 23 s
+  for the YouTube app. Then the answer is `unavailable`. The sjurygg dialog of `dialog` has a limit of 300 s, then
+  the host stops it (`cancelled`). For such a request the extension waits 375 s. For a `cast.youtube` it waits 40 s,
+  else 15 s.
 - The host keeps the unique bus name of the owner of `io.github.wireless_cable.Sjurygg`. It updates the name on
   `NameOwnerChanged`. It drops a signal from a sender that is not the current owner.
 - The host sends the events of all sjuryggd sessions of the user, also of sessions that another client started.
@@ -383,16 +386,17 @@ The host exits when stdin closes, and then ends all capture sessions it started.
 sjurygg owns this interface. The sjurygg requirements are REQ-WEB-001 … REQ-WEB-090 (sjurygg REQUIREMENTS.md, section *Web casts*). Names follow sjurygg
 ARCHITECTURE.md §4.
 
-- `CastUrl`, `Ended`, `UrlRefused`, `SetSetting` and the session error `ItemStopped` exist in sjurygg. The host pins
-  `sjurygg-dbus` to a sjurygg commit (`host/Cargo.toml`).
-- `CastYouTube` and `CastStream` are proposals of sjurygg2go. sjurygg sets the final names.
+- `CastUrl`, `Ended`, `UrlRefused`, `SetSetting` and the session error `ItemStopped` exist in sjurygg. `CastYouTube`
+  and its errors `YouTubeUnavailable` and `Unsupported` exist in sjurygg 1.1.0. The host pins `sjurygg-dbus` to a
+  sjurygg release (`host/Cargo.toml`).
+- `CastStream` is a proposal of sjurygg2go. sjurygg sets the final name.
 
 ### 5.1 New methods on `…Sjurygg.Daemon1`
 
 | Member | Signature | Purpose |
 |---|---|---|
 | `CastUrl` | `(s url, s kind, a{ss} headers, a{sv} options, s device_id, s mode) → o session` | REQ-S2T-001, REQ-S2T-002 (sjurygg REQ-WEB-001). `kind`: `file` or `hls`. `dash` gives `UrlRefused` (sjurygg REQ-WEB-080). `headers`: only `Cookie`, `Referer`, `Origin`, `User-Agent`. `options`: only `title` (s), `page_url` (s), `start` (d, absent for live). Another key gives `InvalidArgument`. |
-| `CastYouTube` | `(s video_id, a{sv} options, s device_id, s mode) → o session` | Proposal. REQ-S2T-003 (sjurygg REQ-WEB-050), Google Cast first. REQ-S2T-004 (sjurygg REQ-WEB-090), FCast in a later release. |
+| `CastYouTube` | `(s video_id, a{sv} options, s device_id, s mode) → o session` | REQ-S2T-003 (sjurygg REQ-WEB-050), Google Cast only. `video_id`: 11 characters of `A-Z a-z 0-9 _ -`. `options`: only `title` (s) and `start` (d, 0 to 10⁷, absent gives 0). Another key gives `InvalidArgument`. When the item plays now, the call waits until the YouTube app plays it, at most 23 s. A failure of the YouTube interface gives `YouTubeUnavailable`. An FCast device, or a device that cannot play the video, gives `Unsupported`. The session then works as a `CastUrl` session. FCast comes later: REQ-S2T-004 (sjurygg REQ-WEB-090). |
 | `CastStream` | `(h fd, s mime, a{sv} options, s device_id, s mode) → o session` | Proposal. REQ-S2T-005 (sjurygg REQ-WEB-040). `fd` is the read end of a pipe. EOF ends the stream. |
 
 `mode` and the error `AskUser` work as in `Cast`. `sjuryggd` shows no dialog (sjurygg REQ-WEB-060). From the popup,
@@ -400,10 +404,10 @@ the popup asks (REQ-UI-020) and calls again with `append` or `replace`. From the
 sjurygg dialog `sjurygg-gtk` (sjurygg REQ-CST-021, REQ-S2T-007). The URL and the headers never go on a command line
 (sjurygg REQ-WEB-030). Thus the host starts `sjurygg-gtk --ask-queue --device <ID> --print-choice`, with no file and
 no URL. The dialog prints one word and a newline on stdout: `replace`, `append` or `cancel`, with exit code 0. Any
-other exit code or output means `cancel`. The host gives `replace` or `append` to `CastUrl` as the mode, unchanged.
-A menu cast has the mode `dialog` in `cast.url`. The host calls `CastUrl` with `ask`. With `ask`, `sjuryggd` follows
-its setting `already_playing` on a busy device. Only when that setting is `ask` does it answer `AskUser`. Then the
-host runs the dialog and calls `CastUrl` again with the word. Thus a fixed choice in sjurygg applies without a
+other exit code or output means `cancel`. The host gives `replace` or `append` to the cast call as the mode, unchanged.
+A menu cast has the mode `dialog` in `cast.url` or `cast.youtube`. The host calls `CastUrl` or `CastYouTube` with
+`ask`. With `ask`, `sjuryggd` follows its setting `already_playing` on a busy device. Only when that setting is
+`ask` does it answer `AskUser`. Then the host runs the dialog and makes the same call again with the word. Thus a fixed choice in sjurygg applies without a
 dialog. "Remember my choice" stays in the dialog. Exit code 1 with no output means that `sjuryggd` did not answer, and
 exit code 2 is a usage error: the host treats both as `cancel` (`cancelled`). The host reads at most 16 bytes of the
 output, then closes the pipe and waits for the exit. The host finds `sjurygg-gtk` only with
@@ -414,8 +418,9 @@ dialog waits for the user for up to 300 s. The host starts the dialog with `G_ME
 to stdout (sjurygg REQ-WEB-060).
 
 New errors: `io.github.wireless_cable.Sjurygg.Error.UrlRefused` (a fixed English reason that never contains the URL),
-`InvalidArgument` and the errors of `Cast`. The errors of `CastYouTube`
-and `CastStream` are proposals: `YouTubeFailed`, `StreamFormat`, and later `YtDlpMissing`.
+`InvalidArgument` and the errors of `Cast`. `CastYouTube` adds `YouTubeUnavailable` (a fixed English text that says
+that YouTube casts can stop without notice) and `Unsupported` (the reason in English). The errors of `CastStream` are
+proposals: `StreamFormat`, and later `YtDlpMissing`.
 
 ### 5.2 `Session1` additions
 

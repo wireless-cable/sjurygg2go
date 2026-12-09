@@ -463,7 +463,10 @@
     }
   },
   "errNoYoutube": {
-    "message": "YouTube casts are not available yet. This version of sjurygg cannot cast a YouTube video."
+    "message": "This device cannot play YouTube videos. sjurygg casts YouTube videos only to a Google Cast device with the YouTube app."
+  },
+  "errYoutubeUnavailable": {
+    "message": "YouTube refused the cast. YouTube casts can stop working without notice."
   },
   "errNoCapture": {
     "message": "Tab capture is not available yet. sjurygg2go cannot cast this video."

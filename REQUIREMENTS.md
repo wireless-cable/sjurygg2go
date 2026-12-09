@@ -179,6 +179,7 @@ sjurygg2go needs these functions in sjurygg. sjurygg owns them. [ARCHITECTURE.md
 > **Requirement:** For a YouTube video and a Google Cast device, `sjuryggd` starts the YouTube app on the device.
 > It gives the app the video ID and the start position (sjurygg REQ-WEB-050).
 > **Acceptance:** DT-S2T-003 on a real TV (REQ-TST-030).
+> **Tests:** IT-S2T-003
 
 > **REQ-S2T-004 (MAY)** — YouTube on FCast, in a later release.
 > **Requirement:** In a later release, for a YouTube video and an FCast device, `sjuryggd` fetches the stream URLs with
@@ -385,6 +386,7 @@ sjurygg2go needs these functions in sjurygg. sjurygg owns them. [ARCHITECTURE.md
 > **Requirement:** A YouTube video is cast by its video ID: on Google Cast with REQ-S2T-003, on FCast later with
 > REQ-S2T-004.
 > **Acceptance:** DT-S2T-003. IT-S2T-004 when REQ-S2T-004 is there.
+> **Tests:** IT-S2T-003
 
 > **REQ-SRC-040 (MUST)** — Capture as the last resort.
 > **Requirement:** When a video has no usable URL, the popup offers capture. Before the start, it shows the limits:

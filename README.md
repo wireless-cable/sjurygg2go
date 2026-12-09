@@ -73,7 +73,7 @@ Designers and testers are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Install
 
-The first release is [1.0.0](https://github.com/wireless-cable/sjurygg2go/releases/tag/v1.0.0).
+The latest release is on the [releases page](https://github.com/wireless-cable/sjurygg2go/releases/latest).
 
 You can install a release, or build sjurygg2go from the source code.
 
@@ -85,10 +85,10 @@ zip file for each browser, the host for Linux x86_64, and `SHA256SUMS`.
 1. Download the files of the release into a folder that stays. The host files of the browsers hold the path of
    `sjurygg2go-host` in this folder. Only your user must be able to write this folder: the host starts
    `sjurygg-gtk` from its own folder first. Do not use a shared folder such as `/tmp`.
-2. Check and unpack the files. Replace `1.0.0` with the version of your release:
+2. Check and unpack the files. Replace `1.1.0` with the version of your release:
 
    ```sh
-   V=1.0.0
+   V=1.1.0
    sha256sum -c SHA256SUMS
    tar -xzf "sjurygg2go-host-${V}-x86_64-linux.tar.gz"
    unzip -q "sjurygg2go-${V}-chromium.zip" -d chromium

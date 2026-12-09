@@ -463,7 +463,10 @@
     }
   },
   "errNoYoutube": {
-    "message": "YouTube-Übertragungen sind noch nicht verfügbar. Diese sjurygg-Version kann kein YouTube-Video übertragen."
+    "message": "Dieses Gerät kann keine YouTube-Videos abspielen. sjurygg überträgt YouTube-Videos nur an ein Google-Cast-Gerät mit der YouTube-App."
+  },
+  "errYoutubeUnavailable": {
+    "message": "YouTube hat die Übertragung abgelehnt. YouTube-Übertragungen können ohne Ankündigung aufhören zu funktionieren."
   },
   "errNoCapture": {
     "message": "Die Tab-Aufnahme ist noch nicht verfügbar. sjurygg2go kann dieses Video nicht übertragen."

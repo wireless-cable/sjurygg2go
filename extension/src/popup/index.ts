@@ -486,6 +486,8 @@ function renderCasts(): void {
     if (id !== mine) {
       c.card.remove();
       cards.delete(id);
+      // The cast ended: "sjurygg casts to <device>" is not true any more.
+      status('');
     }
   }
   for (const s of sessions) {
