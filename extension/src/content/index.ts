@@ -3,7 +3,7 @@
 // DASH playlist URLs of the resource list (REQ-DET-002), and the host names of the other sites that the frame plays
 // video from (frame src, video src; REQ-PRV-003).
 // The background injects it on a toolbar click (activeTab) or registers it for the allowed sites.
-import { listed, MAX_HOSTS, playlists, type Video } from '../shared/detect.ts';
+import { cleanTitle, listed, MAX_HOSTS, playlists, type Video } from '../shared/detect.ts';
 
 const flag = globalThis as { __sjurygg2go?: boolean };
 
@@ -37,7 +37,8 @@ function start(): void {
     if (!listed(r.width, r.height, d)) return null;
     if (!ids.has(v)) ids.set(v, next++);
     if (!v.paused && !playingAt.has(v)) playingAt.set(v, Date.now());
-    const title = v.title || v.getAttribute('aria-label') || document.title || location.hostname;
+    const own = v.title || v.getAttribute('aria-label');
+    const title = own || document.title || location.hostname;
     return {
       id: ids.get(v)!,
       src: httpSrc(v),
@@ -50,7 +51,8 @@ function start(): void {
       paused: v.paused,
       drm: v.mediaKeys !== null && v.mediaKeys !== undefined,
       playingAt: playingAt.get(v) ?? null,
-      title: title.slice(0, 200),
+      title: cleanTitle(title),
+      ownTitle: !!own,
       captureOk: captureOk(v),
     };
   }

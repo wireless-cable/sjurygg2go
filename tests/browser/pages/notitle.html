@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8">
+<!-- A page with no title element: the browser gives its URL as the title of the tab. The player is a frame of the same
+     site (b.a.localhost in a.localhost). -->
+<iframe width="680" height="400" allow="autoplay"></iframe>
+<script>
+document.querySelector('iframe').src = location.origin.replace('//a.', '//b.a.') + '/player.html';
+</script>

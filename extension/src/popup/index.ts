@@ -1,6 +1,6 @@
 // Popup: the videos and the devices of the active tab (REQ-UI-001, mockups 1, 5, 6, 10). It holds no state of its
 // own: it reads the tab state from storage.session and sends user actions to the background.
-import { castable, defaultSelection, formatTime, MAX_ASK, sourceHost, sourceOf, type Row, type Source } from '../shared/detect.ts';
+import { castable, defaultSelection, formatTime, MAX_ASK, sourceHost, sourceOf, withTitle, type Row, type Source } from '../shared/detect.ts';
 import type { TabState } from '../background/state.ts';
 import { NO_HOST_STATE, errorMessage, type Action, type Device, type HostState, type SessionState } from '../shared/proto.ts';
 import type { CastLink } from '../background/index.ts';
@@ -102,12 +102,12 @@ function detail(r: Row): string {
   return parts.join(' · ');
 }
 
-function rowsOf(state: TabState): Row[] {
+function rowsOf(state: TabState, now: chrome.tabs.Tab | undefined): Row[] {
   const rows: Row[] = [];
   for (const [fid, frame] of Object.entries(state.frames)) {
     for (const video of frame.videos) {
       const frameId = Number(fid);
-      rows.push({ frameId, video, key: `${fid}:${video.id}`, source: sourceOf(video, frameId, frame, state.streams, allowCapture) });
+      rows.push({ frameId, video: withTitle(video, frameId, frame.url, now), key: `${fid}:${video.id}`, source: sourceOf(video, frameId, frame, state.streams, allowCapture) });
     }
   }
   return rows;
@@ -203,8 +203,9 @@ async function render(): Promise<void> {
   await browserKnown; // The fix panel names the browser.
   const state = (await chrome.storage.session.get(`tab:${tab.id}`))[`tab:${tab.id}`] as TabState | undefined;
   const hosts = await moreHosts(state);
+  const now = await chrome.tabs.get(tab.id!).catch(() => undefined);
   if (g !== gen) return;
-  const rows = state ? rowsOf(state) : [];
+  const rows = state ? rowsOf(state, now) : [];
   const more = moreBlock(hosts);
   site.textContent = allowed || !host ? host : t('thisTabOnly', host);
   const out: Node[] = [];

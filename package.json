@@ -1,6 +1,6 @@
 {
   "name": "sjurygg2go",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -14,9 +14,17 @@
     "deps": "zsh packaging/deps.zsh"
   },
   "devDependencies": {
-    "chrome-types": "0.1.468",
+    "chrome-types": "0.1.470",
     "esbuild": "0.28.2",
-    "typescript": "7.0.2",
-    "web-ext": "10.8.0"
+    "typescript": "7.1.2",
+    "web-ext": "10.10.0"
+  },
+  "overrides": {
+    "cheerio": {
+      "css-what": "8.1.0"
+    },
+    "multimatch": {
+      "minimatch": "11.0.13"
+    }
   }
 }

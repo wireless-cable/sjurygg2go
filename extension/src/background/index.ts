@@ -1,6 +1,6 @@
 // Background: per-tab detection state, stream detection, context menu, content-script registration
 // (ARCHITECTURE.md §3.1 to §3.3).
-import { addStream, classify, cleanFrame, cleanPlaylists, logUrl, putFrame, sourceHost, sourceOf } from '../shared/detect.ts';
+import { addStream, classify, cleanFrame, cleanPlaylists, logUrl, putFrame, sourceHost, sourceOf, withTitle } from '../shared/detect.ts';
 import { filterHeaders } from '../shared/headers.ts';
 import { t } from '../i18n.ts';
 import { menus, onMenuShown, onRequestHeaders } from '../platform.ts';
@@ -391,8 +391,9 @@ async function cast(tabId: number, frameId: number, videoId: number, deviceId: s
   if (!(await tabAllowed(tabId))) return { code: 'private', detail: '' };
   const s = await getTab(tabId);
   const frame = s.frames[frameId];
-  const video = frame?.videos.find((v) => v.id === videoId);
-  if (!frame || !video) return { code: 'no_video', detail: '' };
+  const found = frame?.videos.find((v) => v.id === videoId);
+  if (!frame || !found) return { code: 'no_video', detail: '' };
+  const video = withTitle(found, frameId, frame.url, await chrome.tabs.get(tabId).catch(() => undefined));
   const src = sourceOf(video, frameId, frame, s.streams, (await getSettings()).allowCapture);
   // Never log the headers (§8.2).
   console.info('sjurygg2go: cast', src.kind, 'url' in src ? logUrl(src.url) : '', 'to', deviceId, mode);

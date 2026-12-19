@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addStream, chooseSource, classify, cleanFrame, cleanPlaylists, MAX_PLAYLISTS, playlists, cleanHosts, hostName, MAX_HOSTS, cleanVideo, formatTime, listed, logUrl, matchStream, AFTER_PLAY, MAX_FRAMES, MAX_STREAMS,
-  MAX_URL, MAX_FRAME_BYTES, MAX_SIZE, defaultSelection, MAX_VIDEOS, putFrame, sourceHost, sourceOf,
+  MAX_URL, MAX_FRAME_BYTES, MAX_SIZE, defaultSelection, MAX_VIDEOS, putFrame, sourceHost, sourceOf, withTitle,
 } from '../src/shared/detect.ts';
 import { filterHeaders } from '../src/shared/headers.ts';
 
@@ -129,7 +129,7 @@ test('UT-DET-002 resource list: a webRequest entry of the same URL wins, with it
 const st = (url, time, frameId = 0, kind = classify(url)) => ({ url, kind, frameId, time, headers: {} });
 const video = (over = {}) => ({
   id: 1, src: null, w: 640, h: 360, vh: 720, duration: 60, live: false, position: 0, paused: false, drm: false,
-  playingAt: null, title: 't', captureOk: true, ...over,
+  playingAt: null, title: 't', ownTitle: false, captureOk: true, ...over,
 });
 
 test('UT-DET-003: one video, one stream', () => {
@@ -262,8 +262,54 @@ test('L1: at most MAX_VIDEOS videos per tab, and no frame report larger than MAX
 test('titles lose control and format characters; the row shows the punycode host', () => {
   assert.equal(cleanVideo({ title: 'A\u202Egnp.exe\u200B\u0007B' }).title, 'Agnp.exeB');
   assert.equal(cleanVideo({ title: 'Café 電影' }).title, 'Café 電影');
+  // Cut by code points: 200 emoji stay whole.
+  assert.equal(cleanVideo({ title: 'a' + '🎬'.repeat(300) }).title, 'a' + '🎬'.repeat(199));
   assert.equal(sourceHost('https://bücher.example/a.m3u8'), 'xn--bcher-kva.example');
   assert.equal(sourceHost('not a url'), '');
+});
+
+test('the title of a video in a player frame of the same site is the title of the tab', () => {
+  const player = cleanVideo({ title: 'Dailymotion Video Player', ownTitle: false });
+  const frame = 'https://geo.dailymotion.com/player.html';
+  const tab = (title) => ({ title, url: 'https://www.dailymotion.com/video/x1' });
+  assert.equal(withTitle(player, 7, frame, tab('The film')).title, 'The film');
+  assert.equal(withTitle(player, 7, frame, tab('The next film')).title, 'The next film', 'the title at the time of use');
+  for (const none of [undefined, '', ' \u200B']) assert.equal(withTitle(player, 7, frame, tab(none)).title, 'Dailymotion Video Player');
+  assert.equal(withTitle(player, 0, frame, tab('The film')).title, 'Dailymotion Video Player', 'the top frame does not change');
+  assert.equal(withTitle(cleanVideo({ title: 'Own', ownTitle: true }), 7, frame, tab('The film')).title, 'Own');
+  // The limits of C2 also apply to the title of the tab, and nothing but the title changes.
+  assert.equal(withTitle(player, 7, frame, tab('A\u202Egnp.exe\u0007' + 'x'.repeat(300))).title, 'Agnp.exe' + 'x'.repeat(192));
+  assert.deepEqual(withTitle(player, 7, frame, tab('The film')), { ...player, title: 'The film' });
+  assert.equal(cleanVideo({ ownTitle: 'yes' }).ownTitle, false);
+});
+
+test('a tab title that is the URL of the page does not count: it can hold a token', () => {
+  const title = (tabTitle, url) => withTitle(cleanVideo({ title: 'Player' }), 7, url, { title: tabTitle, url }).title;
+  const url = 'https://www.film.example/w?token=SECRET';
+  for (const t of [
+    'https://www.film.example/w?token=SECRET', 'www.film.example/w?token=SECRET', 'film.example/w?token=SECRET',
+    'www.film.example:8443/?token=SECRET', 'www.film.example/電影 1/a b?token=SECRET', 'bücher.example/é?token=SECRET',
+    `www.film.example/${'x'.repeat(300)}`, '\u200Ewww.film.example/w?token=SECRET', '[::1]/w?token=SECRET',
+  ]) assert.equal(title(t, url), 'Player', t);
+  assert.equal(title('nas/w?token=SECRET', 'http://nas/w?token=SECRET'), 'Player', 'a host name of one label');
+  for (const t of ['The film 1/2', 'AC/DC live', 'Vol. 1/2', '電影第1集/共12集', '電影 / 完整版', 'Dr. Who: part 1/2', 'film.example'])
+    assert.equal(title(t, url), t);
+});
+
+test('a video in a frame of another site keeps the title of its frame', () => {
+  const embed = cleanVideo({ title: 'The film - YouTube', ownTitle: false });
+  const title = (frame, url) => withTitle(embed, 7, frame, { title: 'An article', url }).title;
+  for (const [frame, url] of [
+    ['https://www.youtube.com/embed/x', 'https://news.example/a'],
+    ['http://10.0.1.2/p', 'http://10.9.1.2/'], // the last two numbers of an IP address are no site
+    ['http://[::1]/p', 'http://[::2]/'],
+    ['http://a.localhost/p', 'http://localhost/'],
+    ['', 'https://news.example/a'],
+    ['https://www.youtube.com/embed/x', undefined],
+    ['', undefined],
+    ['https://www.youtube.com./embed/x', 'https://evil.com./a'],
+  ]) assert.equal(title(frame, url), 'The film - YouTube', `${frame} in ${url}`);
+  assert.equal(title('http://10.0.1.2:81/p', 'http://10.0.1.2/'), 'An article', 'control: the same IP address');
 });
 
 test('UT-DET-006: source order for each combination', () => {

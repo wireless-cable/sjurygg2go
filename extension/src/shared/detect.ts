@@ -33,6 +33,8 @@ export interface Video {
   /** Date.now() at the first `playing` event that the content script saw, or null. */
   playingAt: number | null;
   title: string;
+  /** The title is of the video element itself (title, aria-label), not of the document of its frame. */
+  ownTitle: boolean;
   /** False when the browser would refuse captureStream (cross-origin without CORS). */
   captureOk: boolean;
 }
@@ -284,10 +286,11 @@ export const httpUrl = (x: unknown): string | null => {
   return /^https?:/.test(u) && u.length <= MAX_URL ? u : null;
 };
 
-/**
- * Boundary C2: a video from a page process. Keeps only known fields of the right type. The title loses control and
- * format characters (bidi overrides, zero-width), so it cannot fake other text in the popup.
- */
+/** A title from a page loses control and format characters (bidi overrides, zero-width), so it cannot fake other text.
+ * At most 200 code points, the unit of the host limit: a cut never splits a surrogate pair. */
+export const cleanTitle = (x: unknown) => [...str(x).replace(/[\p{Cc}\p{Cf}]/gu, '')].slice(0, 200).join('');
+
+/** Boundary C2: a video from a page process. Keeps only known fields of the right type. */
 export function cleanVideo(v: Partial<Video>): Video {
   return {
     id: num(v.id),
@@ -301,9 +304,44 @@ export function cleanVideo(v: Partial<Video>): Video {
     paused: v.paused !== false,
     drm: v.drm === true,
     playingAt: typeof v.playingAt === 'number' ? v.playingAt : null,
-    title: str(v.title).replace(/[\p{Cc}\p{Cf}]/gu, '').slice(0, 200),
+    title: cleanTitle(v.title),
+    ownTitle: v.ownTitle === true,
     captureOk: v.captureOk === true,
   };
+}
+
+/**
+ * The site of a URL: the last two labels of its host name, or the full IP address.
+ * ponytail: two sites under a suffix such as co.uk count as one. Use it only for a display text. Upgrade: a suffix list.
+ */
+const siteOf = (url: string) => {
+  const host = sourceHost(url).replace(/\.$/, '');
+  return /^\[|\.\d+$/.test(host) ? host : host.split('.').slice(-2).join('.');
+};
+
+/**
+ * The browser gives the URL of a page with no title as the title of the tab, with or without the scheme, and with
+ * decoded escapes. The path and the query can hold a token. Such a title has a host name before its first "/": no
+ * white space, and a "." or a ":". The host name of `url` can also be one label ("nas/film").
+ * ponytail: a real title such as "Vol.1/2" also counts as a URL. The cost is only the better title.
+ */
+function isUrlTitle(title: string, url: string): boolean {
+  const first = /^[^\s/]+(?=\/)/.exec(title)?.[0];
+  return first !== undefined && (/[.:]/.test(first) || !sourceHost(url).includes('.'));
+}
+
+/**
+ * The video with the title to show and to cast. The document of a player frame often has the name of the player as its
+ * title, so a video of a subframe with no title of its own gets the title of the tab, when the two are of the same
+ * site. An embed from another site keeps the title of its frame: the tab then has the title of an article. Call it at
+ * the time of use: the title of the tab can change after the frame report. The browser can give no title and no URL of
+ * the tab (no grant for the top site). A title that is a URL does not count.
+ */
+export function withTitle(video: Video, frameId: number, frameUrl: string, tab?: { title?: string; url?: string }): Video {
+  const site = siteOf(frameUrl);
+  const use = frameId !== 0 && !video.ownTitle && site !== '' && site === siteOf(tab?.url ?? '');
+  const title = use ? cleanTitle(tab?.title).trim() : '';
+  return title && !isUrlTitle(title, tab?.url ?? '') ? { ...video, title } : video;
 }
 
 /**

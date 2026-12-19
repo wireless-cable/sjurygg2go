@@ -1158,6 +1158,8 @@ async function framesCheck(b) {
     const rowText = (await until(async () => ((t) => /HLS[^\n]*c\.localhost/.test(t) && t)(await popupText()))) || (await popupText());
     check('IT-DET-002 resource list: the popup lists the HLS stream of c.localhost, and "Allow these sites too" does not list c.localhost',
       /HLS[^\n]*c\.localhost/.test(rowText) && shown === '', `list "${shown}", popup: ${rowText.replace(/\s+/g, ' ').slice(0, 300)}`);
+    check('IT-UI-001 frames, a player frame of another site: the row has the title of the frame, not of the tab',
+      rowText.split('\n').some((x) => x.trim() === 'Player') && !rowText.includes('Player in a frame'), `popup: ${rowText.replace(/\s+/g, ' ').slice(0, 300)}`);
     await p.shot(`${browser}-resource-list`);
     // The page changes the list while the popup is open. A click at once does nothing; 1.5 s later it works.
     p = await b.popup(id, `${browser}-allow-more-swap`);
@@ -1187,6 +1189,7 @@ async function framesCheck(b) {
       JSON.stringify({ url: c.url, kind: c.kind, headers: c.headers, frame: frameUrl }));
     check('IT-DET-002 resource list: page_url of the cast is the URL of the frame, not of the top frame (L2)',
       c.options?.page_url === frameUrl && frameUrl.includes('//b.localhost:'), JSON.stringify({ page_url: c.options?.page_url, frame: frameUrl }));
+    check('IT-UI-002 frames, a player frame of another site: the cast has the title of the frame', c.options?.title === 'Player', JSON.stringify(c.options));
     // IT-CST-020 frames (the real aniwaves cast): Stop in the popup, and the video of the frame has sound and the
     // frame has no user activation. The browser refuses play() with NotAllowedError (default autoplay policy).
     // The test copy of play() in the world of the content script logs each result.
@@ -1275,6 +1278,44 @@ async function framesCheck(b) {
       && String(r.hls.frameId) === r.frame[0], `${r.hls?.url} frame ${r.frame?.[0]}=${r.frame?.[1].url} stream frame ${r.hls?.frameId}`);
   check('IT-DET-002 resource list, All sites: webRequest also saw the playlist, and its entry stays (it has the request headers)',
     !!r.hls && r.hls.list !== true, JSON.stringify(r.hls ?? null));
+  // A player frame of the same site: b.a.localhost in a.localhost. The video has no title of its own.
+  const same = Number(await b.inExt(`chrome.tabs.create({ url: ${JSON.stringify(page + '?same')}, active: true }).then((t) => t.id)`));
+  const sameVideo = async () => Object.values((await tabState(b, same))?.frames ?? {}).find((f) => f.url.includes('//b.a.localhost:'))?.videos[0];
+  const reported = await until(async () => ((v) => v?.playingAt && v)(await sameVideo()), 10_000);
+  const hasRow = (p, title) => until(() => p.evaluate(`document.body.innerText.split('\\n').some((x) => x.trim() === ${JSON.stringify(title)})`));
+  let p = await b.popup(same, `${browser}-same-site`);
+  check('IT-UI-001 frames, a player frame of the same site: the row has the title of the tab, not of the frame',
+    reported?.title === 'Player' && (await hasRow(p, 'Player in a frame')) === true, `frame title "${reported?.title}", popup: ${await p.evaluate('document.body.innerText')}`);
+  // The title of the tab changes after the frame report, as for the next video of the same page.
+  await b.inExt(`chrome.scripting.executeScript({ target: { tabId: ${same} }, func: () => { document.title = 'Next in the same page'; } }).then(() => true)`);
+  await until(() => b.inExt(`chrome.tabs.get(${same}).then((t) => t.title === 'Next in the same page')`));
+  p = await b.popup(same, `${browser}-same-site-cast`);
+  await hasRow(p, 'Next in the same page');
+  const n = castCalls().length;
+  await deviceClick(p, 'Test FCast');
+  await until(() => castCalls().length > n);
+  check('IT-UI-002 frames, a player frame of the same site: the cast has the title that the tab has now',
+    castCalls()[n]?.options?.title === 'Next in the same page', JSON.stringify(castCalls()[n] ?? null));
+  ENDED_CMD('ended stopped');
+  signal('SIGWINCH');
+  await until(() => p.evaluate(`!document.querySelector('.cast')`));
+  // A page with no title: the title of the tab is its URL, and the URL can hold a token.
+  const bare = page.replace('frames.html', 'notitle.html?token=SECRET&x=a%20b%E9%9B%BB');
+  const noTitle = Number(await b.inExt(`chrome.tabs.create({ url: ${JSON.stringify(bare)}, active: true }).then((t) => t.id)`));
+  await until(async () => Object.values((await tabState(b, noTitle))?.frames ?? {}).some((f) => f.url.includes('//b.a.localhost:') && f.videos[0]?.playingAt), 10_000);
+  const tabTitle = await b.inExt(`chrome.tabs.get(${noTitle}).then((t) => t.title)`);
+  console.log(`INFO ${browser} the tab title of a page with no title: ${JSON.stringify(tabTitle)}`);
+  check('IT-UI-001 frames control: the title of a tab with no title element is the URL with the token', /SECRET/.test(tabTitle), tabTitle);
+  p = await b.popup(noTitle, `${browser}-no-title`);
+  await until(() => p.evaluate(`!!document.querySelector('.device') && /Player|SECRET/.test(document.body.innerText)`));
+  const bareText = await p.evaluate('document.body.innerText');
+  check('IT-UI-001 frames, a page with no title: the row has the title of the frame, and the popup never shows the token',
+    !bareText.includes('SECRET') && bareText.split('\n').some((x) => x.trim() === 'Player'), bareText.replace(/\s+/g, ' '));
+  const k = castCalls().length;
+  await deviceClick(p, 'Test FCast');
+  await until(() => castCalls().length > k);
+  check('IT-UI-002 frames, a page with no title: the cast has the title of the frame, and no token',
+    castCalls()[k]?.options?.title === 'Player' && !JSON.stringify(castCalls()[k]).includes('SECRET'), JSON.stringify(castCalls()[k] ?? null));
 }
 
 // ---- Private windows (IT-PRV-010) ----
