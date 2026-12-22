@@ -51,8 +51,8 @@ mkdir -p $scratch/{bus,media/hls,bin,shots,home,vhome} $scratch/xdg/{config,data
 chmod 700 $scratch/xdg/runtime
 cp $repo/host/target/release/sjurygg2go-host $scratch/bin/
 
-# The address of this machine on the LAN: a private address, so sjuryggd allows it for a page on that address
-# (sjurygg REQ-WEB-020, option A).
+# The address of this machine on the LAN: a private address. sjuryggd 1.1.0 allows it for a page on that address
+# (sjurygg REQ-WEB-020, option A). sjuryggd 1.2.0 and later refuse each address of this machine.
 ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
 [[ $ip == (10.*|192.168.*|172.(1[6-9]|2[0-9]|3[01]).*) ]] || { print -u2 "no private LAN address: $ip"; return 2 }
 

@@ -96,7 +96,7 @@ sjurygg2go/
 | Unit | Responsibility | Main dependencies |
 |---|---|---|
 | `extension` | Detection, popup, context menu, tab video control, capture | `esbuild`, `typescript`, `@types/firefox-webext-browser` or `chrome-types` (dev only). No runtime dependency. |
-| `sjurygg2go-host` | Native messaging, checks, D-Bus calls, session events | `serde`, `serde_json`, `tokio`, `sjurygg-dbus` (git dependency, pinned to a commit) |
+| `sjurygg2go-host` | Native messaging, checks, D-Bus calls, session events | `serde`, `serde_json`, `tokio`, `sjurygg-dbus` (git dependency, pinned to a release tag) |
 
 Rules:
 
@@ -466,13 +466,15 @@ flowchart TB
 - A file passes through with a byte `Range`. For an HLS playlist, `sjuryggd` changes each URI to a name under the same
   token, so each segment goes through the proxy too.
 - Address check on each request and each redirect: `sjuryggd` resolves the host and checks each address. It refuses
-  loopback, link-local, unspecified, multicast and reserved addresses. It connects to the address that it checked. It
-  follows at most 5 redirects (sjurygg REQ-WEB-011). TLS certificates are always checked (sjurygg REQ-WEB-012). An
-  `https` video or playlist that redirects to, or lists, an `http` address is refused.
-- Home network: `sjuryggd` accepts a private address only when the page is on the home network too (sjurygg REQ-WEB-020).
-  Rule: the page counts as on the home network only when the host of `page_url` is a literal private IP
-  address. sjurygg2go does not send `webRequest` `details.ip`: with a proxy, `details.ip` is the address of the proxy,
-  and it can be missing.
+  loopback, link-local, unspecified, multicast and reserved addresses. From sjuryggd 1.2.0, it also refuses each
+  address of an interface of this PC. It connects to the address that it checked. It follows at most 5 redirects
+  (sjurygg REQ-WEB-011). TLS certificates are always checked (sjurygg REQ-WEB-012). An `https` video or playlist that
+  redirects to, or lists, an `http` address is refused.
+- Home network: `sjuryggd` accepts a private address only when the page is on the home network too (sjurygg
+  REQ-WEB-020). From sjuryggd 1.2.0, each address in the subnet of an interface of the PC is private. This includes
+  global IPv6 addresses and public IPv4 addresses. Rule: the page counts as on the home network only when the host of
+  `page_url` is a literal IP address that is private. A page on an address of this PC does not count. sjurygg2go does
+  not send `webRequest` `details.ip`: with a proxy, `details.ip` is the address of the proxy, and it can be missing.
 - Cookies: `sjuryggd` keeps the headers in memory, for that cast only. It sends them only to the origin of the video
   (scheme, host and port). It does not send them after a redirect to another origin, or to the receiver (sjurygg
   REQ-WEB-030).
@@ -539,7 +541,7 @@ flowchart LR
 
 | Boundary | Threat | Control |
 |---|---|---|
-| C1 | The page fakes a video element, a `src` or a title to cast a URL of its choice, for example an address in the LAN. | A cast starts only on a user click in the popup or the menu. The popup shows the host name of the URL. The title is plain text with no control or format character, cut to 200 characters. The same rule applies to the title of the tab. A top page of another site does not change the title of a frame. A tab title that is a URL never goes to the popup or the host. sjuryggd checks each address on each hop. sjuryggd accepts a private (LAN) address only when the page is on the home network too (sjurygg REQ-WEB-020). Rule: the `page_url` host is a literal private IP. ([§5.3](#53-how-sjuryggd-handles-a-url)) |
+| C1 | The page fakes a video element, a `src` or a title to cast a URL of its choice, for example an address in the LAN. | A cast starts only on a user click in the popup or the menu. The popup shows the host name of the URL. The title is plain text with no control or format character, cut to 200 characters. The same rule applies to the title of the tab. A top page of another site does not change the title of a frame. A tab title that is a URL never goes to the popup or the host. sjuryggd checks each address on each hop. sjuryggd accepts a private (LAN) address only when the page is on the home network too (sjurygg REQ-WEB-020). Rule: the `page_url` host is a literal IP address that is private, and not an address of this PC. ([§5.3](#53-how-sjuryggd-handles-a-url)) |
 | C1 | The page chooses which hosts appear in "Allow these sites too" (REQ-PRV-003), so that the user grants a host of its choice. | The popup lists each host as plain text before the click. The browser prompt lists them again. The request has exactly the shown hosts, as `*://host/*`. After each change of the list, the button is off for 1.5 s, so the page cannot change the list under a click. Only http and https host names pass, never an IP address. A name has a dot, and its last label starts with a letter (`hostName` in `detect.ts`, UT-PRV-003). A name that resolves to a LAN or loopback address passes this rule (the tests use `*.localhost`). The grant gives access for the extension only. A cast to such an address still goes through the address check of sjuryggd. At most 10 hosts per frame report, and at most 3 hosts per click, so that the browser prompt shows each host. The user can remove the grant of such a host. Then the background stops the content script in the frames of that host and forgets these frames. |
 | C1 | The page reads data of the extension. | The content script runs in its isolated world. It never puts extension data into the page DOM. |
 | C2 | A content script of a hostile frame sends forged messages. | The background trusts only `sender.tab` and `sender.frameId` from the browser, never IDs in the message. It accepts only the message types of the content script. It keeps only the other hosts of a frame report that pass `hostName`, once each, at most 10, and not the host of the sender frame. |
@@ -550,9 +552,9 @@ flowchart LR
 | C4 | sjuryggd leaks the cookies. | sjuryggd keeps the headers in memory for that cast only. It sends them only to the origin of the video, never after a redirect to another origin, never to the receiver (sjurygg REQ-WEB-030). It never writes them to a file, a log, a command line or a subprocess. It gives no URL and no video ID to a subprocess (sjurygg REQ-WEB-010). |
 | C4 | The host starts `sjurygg-gtk` for the menu dialog. The dialog has the environment of the browser (except `G_MESSAGES_DEBUG`), for example `DISPLAY` and `PATH`. | No new risk. The browser, the host and the dialog are all in the trust zone of the user. The host looks for the program in this order: the folder of the host program, then each absolute `PATH` entry (`sjurygg_dbus::search_dirs`). It ignores relative `PATH` entries and never starts a bare name ([§5.1](#51-new-methods-on-sjuryggdaemon1)). Thus, only the user must be able to write the folder of the host. The command line has only the device ID. |
 | C4 | A session-bus peer of the same user sends a false method reply to the host before sjuryggd answers. zbus finds the call of a reply by its serial. | Accepted: such a peer is inside the trusted zone of the user (above). The host checks the shape of each reply. |
-| C5 | A hostile server sends a redirect or a DNS answer to an address in the LAN or on this PC, or a false certificate. | The proxy checks the address on each request and each redirect. It connects to the checked address, follows at most 5 redirects and always checks TLS (sjurygg REQ-WEB-011, REQ-WEB-012, REQ-WEB-020). |
-| C5 | A hostile server attacks a parser through the stream data. | `ffmpeg` and `ffprobe` do not run for a web item and have no network access (sjurygg REQ-WEB-010). sjuryggd changes only the URIs of an HLS playlist of at most 2 MiB. |
-| C6 | The receiver or another LAN device receives the cookies or the web URL. | The receiver receives only the token URL. Only `Content-Length`, `Content-Range`, `Accept-Ranges` and `Content-Type` pass to it (sjurygg REQ-WEB-030). |
+| C5 | A hostile server sends a redirect or a DNS answer to an address in the LAN or on this PC, or a false certificate. | The proxy checks the address on each request and each redirect. It connects to the checked address, follows at most 5 redirects and always checks TLS (sjurygg REQ-WEB-011, REQ-WEB-012, REQ-WEB-020). The refusal of the addresses of this PC and the private class of its subnets need sjuryggd 1.2.0. sjuryggd 1.1.0 refuses only the loopback addresses of this PC. It reads a global IPv6 address in the LAN as public. |
+| C5 | A hostile server attacks a parser through the stream data. | `ffmpeg` and `ffprobe` do not run for a web item and have no network access (sjurygg REQ-WEB-010). sjuryggd writes each HLS playlist of at most 2 MiB again, from a list of permitted tags. Each URI becomes a name under the token. |
+| C6 | The receiver or another LAN device receives the cookies or the web URL. | The receiver receives only the token URL. Only `Content-Length`, `Content-Range` and `Accept-Ranges` pass to it. sjuryggd sets `Content-Type` itself (sjurygg REQ-WEB-030). sjuryggd 1.2.0 also writes a playlist behind Unicode white space again. sjuryggd 1.1.0 sends it to the receiver with its web URLs. |
 
 ## 8. Cross-cutting rules
 

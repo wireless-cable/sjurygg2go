@@ -6,7 +6,8 @@ use sjurygg_dbus::{APP_ID, DAEMON_PATH, DeviceRow, session_path};
 use std::collections::{BTreeMap, HashMap};
 use std::error::Error;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::path::Path;
+use std::os::unix::fs::DirBuilderExt;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -228,12 +229,15 @@ impl FakeSession {
     async fn ended(e: &SignalEmitter<'_>, reason: &str, last_position: f64) -> zbus::Result<()>;
 }
 
-/// A private bus: `dbus-daemon` with its own configuration, as `dbus-run-session` starts it.
-struct Bus(Child, String);
+/// A private bus: `dbus-daemon` with its own configuration, as `dbus-run-session` starts it. Its folder is in the
+/// system folder for temporary files, not in the build folder: a unix socket path has at most 107 bytes.
+struct Bus(Child, String, PathBuf);
 
 impl Bus {
-    fn start(dir: &Path) -> R<Self> {
-        std::fs::create_dir_all(dir)?;
+    fn start(name: &str) -> R<Self> {
+        let dir = std::env::temp_dir().join(format!("sjurygg2go-{name}-{}", std::process::id()));
+        // This fails when the path exists: the folder of another user is never used.
+        std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
         let conf = dir.join("bus.conf");
         std::fs::write(
             &conf,
@@ -245,14 +249,15 @@ impl Bus {
                 dir.display()
             ),
         )?;
-        let mut child = Command::new("dbus-daemon")
+        let child = Command::new("dbus-daemon")
             .arg(format!("--config-file={}", conf.display()))
             .args(["--nofork", "--print-address=1"])
             .stdout(Stdio::piped())
             .spawn()?;
-        let mut addr = String::new();
-        BufReader::new(child.stdout.take().ok_or("no stdout")?).read_line(&mut addr)?;
-        Ok(Bus(child, addr.trim().to_owned()))
+        let mut bus = Bus(child, String::new(), dir);
+        BufReader::new(bus.0.stdout.take().ok_or("no stdout")?).read_line(&mut bus.1)?;
+        bus.1.truncate(bus.1.trim_end().len());
+        Ok(bus)
     }
 }
 
@@ -260,6 +265,7 @@ impl Drop for Bus {
     fn drop(&mut self) {
         let _ = self.0.kill();
         let _ = self.0.wait();
+        let _ = std::fs::remove_dir_all(&self.2);
     }
 }
 
@@ -361,7 +367,8 @@ fn error_code(v: &Value) -> &str {
 #[tokio::test]
 async fn it_hst_end_to_end() -> R {
     let tmp = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("host-{}", std::process::id()));
-    let bus = Bus::start(&tmp.join("bus"))?;
+    std::fs::create_dir_all(&tmp)?;
+    let bus = Bus::start("host")?;
     let log = tmp.join("host.log");
     let mut host = Host::start(&bus.1, &tmp, Stdio::from(std::fs::File::create(&log)?))?;
     fake_dialog(&tmp)?;
@@ -946,7 +953,7 @@ impl Host {
 #[tokio::test]
 async fn a_full_stderr_does_not_panic() -> R {
     let tmp = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("full-{}", std::process::id()));
-    let bus = Bus::start(&tmp.join("bus"))?;
+    let bus = Bus::start("full")?;
     let full = std::fs::OpenOptions::new().write(true).open("/dev/full")?;
     let mut host = Host::start(&bus.1, &tmp, Stdio::from(full))?;
     let hello =
@@ -979,7 +986,8 @@ impl OldDaemon {
 #[tokio::test]
 async fn an_old_daemon_gives_old_daemon() -> R {
     let tmp = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("old-{}", std::process::id()));
-    let bus = Bus::start(&tmp.join("bus"))?;
+    std::fs::create_dir_all(&tmp)?;
+    let bus = Bus::start("old")?;
     let log = tmp.join("host.log");
     let mut host = Host::start(&bus.1, &tmp, Stdio::from(std::fs::File::create(&log)?))?;
     let _fake = zbus::connection::Builder::address(bus.1.as_str())
