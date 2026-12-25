@@ -282,15 +282,18 @@ impl Daemon {
     }
 
     async fn devices(&self) -> Result<Vec<Device>, Refusal> {
-        let rows = Daemon1Proxy::new(self.conn()?)
+        let mut rows = Daemon1Proxy::new(self.conn()?)
             .await
             .map_err(zbus_refusal)?
             .list_devices()
             .await
             .map_err(daemon_refusal)?;
+        // The devices that the user added come first: the context menu draws a line after them. The sort is stable.
+        rows.sort_by_key(|r| !r.is_manual());
         Ok(rows
             .into_iter()
             .map(|r| Device {
+                address: r.added_address().map(|a| cut(a.to_owned())),
                 id: cut(r.id),
                 name: cut(r.name),
                 protocol: cut(r.protocol),
@@ -544,7 +547,7 @@ impl Daemon {
                         continue;
                     }
                     let error = if member.as_str() == "Error" {
-                        let e = msg.body().deserialize::<(String, Vec<String>)>().ok();
+                        let e = msg.body().deserialize().ok().map(without_title);
                         if let (Some(n), Some(e)) = (session_number(session), &e) {
                             // ponytail: at most MAX_SESSIONS entries. More only when sjuryggd ends no session.
                             if errors.len() >= MAX_SESSIONS {
@@ -585,10 +588,18 @@ fn ended_reason(reason: &str) -> &'static str {
 }
 
 /// The `error` of a `session.ended` with reason `error` (ARCHITECTURE.md §4.1): the last `Session1.Error` of the
-/// session, else the `Ended` reason. The detail is the error arguments: for `key_changed` the device ID.
+/// session, else the `Ended` reason. The detail is the error arguments (for `key_changed` the device ID) only for the
+/// codes that have no item title in them. The web page chooses the title, and the extension shows the detail as a text
+/// of sjurygg: each other code, also an unknown one, gives its name.
 fn ended_error(reason: &str, last: Option<(String, Vec<String>)>) -> Refusal {
     match last {
-        Some((code, args)) => Refusal::new(error_code(&code), cut(args.join(", "))),
+        Some((code, args)) => Refusal::new(
+            error_code(&code),
+            cut(match code.as_str() {
+                "KeyChanged" | "ConnectFailed" | "DeviceLost" | "FetchBlocked" => args.join(", "),
+                _ => code,
+            }),
+        ),
         None => Refusal::new(
             match reason {
                 "connect_failed" => "connect_failed",
@@ -643,6 +654,20 @@ async fn ask_queue(device: &str, dirs: &[PathBuf]) -> Result<&'static str, Refus
         },
         _ => Err(cancelled),
     }
+}
+
+/// A `Session1.Error` with "an item" in place of the item title, its first argument. The web page chooses the title,
+/// and the extension shows the error as a text of sjurygg, in `session` and in `session.ended`. Only the codes that
+/// never have a title keep all arguments: an unknown code can have one.
+fn without_title((code, mut args): (String, Vec<String>)) -> (String, Vec<String>) {
+    if !matches!(
+        code.as_str(),
+        "KeyChanged" | "ConnectFailed" | "DeviceLost" | "FetchBlocked"
+    ) && let Some(title) = args.first_mut()
+    {
+        *title = "an item".to_owned();
+    }
+    (code, args)
 }
 
 /// The protocol code of a `Session1.Error` code: `ItemFailed` gives `item_failed`.

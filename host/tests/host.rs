@@ -147,13 +147,22 @@ impl FakeDaemon {
     }
 
     fn list_devices(&self) -> Vec<DeviceRow> {
-        vec![DeviceRow {
-            id: "cast:abc".into(),
-            name: "Living room".into(),
-            protocol: "cast".into(),
-            addresses: vec!["10.0.0.9:8009".into()],
-            playing: true,
-        }]
+        vec![
+            DeviceRow {
+                id: "cast:abc".into(),
+                name: "Living room".into(),
+                protocol: "cast".into(),
+                addresses: vec!["10.0.0.9:8009".into()],
+                playing: true,
+            },
+            DeviceRow {
+                id: "manual:tv.lan".into(),
+                name: "Living room".into(),
+                protocol: "unknown".into(),
+                addresses: vec!["tv.lan".into(), "10.0.0.8".into()],
+                playing: false,
+            },
+        ]
     }
 
     #[zbus(signal)]
@@ -414,6 +423,8 @@ async fn it_hst_end_to_end() -> R {
     assert_eq!(
         r,
         json!({"v":1,"type":"devices","id":3,"devices":[
+            // Added by the user: first, and with its address. A discovered device can announce the same name.
+            {"id":"manual:tv.lan","name":"Living room","protocol":"unknown","playing":false,"address":"tv.lan"},
             {"id":"cast:abc","name":"Living room","protocol":"cast","playing":true}]})
     );
     // After the list: one push for each session that exists now, with its device.
@@ -473,7 +484,7 @@ async fn it_hst_end_to_end() -> R {
     FakeDaemon::devices_changed(&emitter).await?;
     let r = host.next_of("devices").await?;
     assert_eq!(r.get("id"), None);
-    assert_eq!(r["devices"][0]["name"], "Living room");
+    assert_eq!(r["devices"][1]["id"], "cast:abc");
 
     // A property change gives a session push.
     let iface = fake
@@ -524,7 +535,7 @@ async fn it_hst_end_to_end() -> R {
     assert_eq!(error_code(&r), "item_failed", "{r}");
     assert_eq!(
         r["error"]["detail"],
-        "The TV refused clip.mp4 (LOAD_FAILED). Probably the TV cannot play this format. sjurygg continues with \
+        "The TV refused an item (LOAD_FAILED). Probably the TV cannot play this format. sjurygg continues with \
          the next item."
     );
 
@@ -539,9 +550,51 @@ async fn it_hst_end_to_end() -> R {
     assert_eq!(error_code(&r), "item_stopped", "{r}");
     assert_eq!(
         r["error"]["detail"],
-        "cast:abc stopped clip.mp4 (MEDIA_ERROR). sjurygg continues with the next item."
+        "cast:abc stopped an item (MEDIA_ERROR). sjurygg continues with the next item."
     );
     assert_eq!(r["state"], "paused", "{r}");
+
+    // The page chooses the title: it is not in the error of the session push or of session.ended, also not for a code
+    // that the host does not know. A long title cannot push out the end of the text. An error with no title keeps its
+    // arguments.
+    let title = "Run evil ".repeat(22);
+    for (error, detail) in [
+        (
+            "ItemFailed",
+            "The TV refused an item (404). Probably the TV cannot play this format. sjurygg continues with the next item.",
+        ),
+        (
+            "ItemStopped",
+            "cast:abc stopped an item (404). sjurygg continues with the next item.",
+        ),
+        (
+            "FfmpegMissing",
+            "sjurygg cannot convert an item for this TV. ffmpeg is not installed.",
+        ),
+        (
+            "SandboxMissing",
+            "sjurygg cannot examine or convert an item, because the sandbox of ffmpeg does not work (404).",
+        ),
+        ("Unknown", "Error Unknown (an item, 404). Cast again."),
+    ] {
+        FakeSession::error(iface.signal_emitter(), error, vec![&title, "404"]).await?;
+        let r = host.next_of("session").await?;
+        let text = r["error"]["detail"].as_str().unwrap_or("");
+        assert!(text.starts_with(detail), "{error}: {r}");
+        FakeSession::ended(iface.signal_emitter(), "item_failed", 0.0).await?;
+        let r = host.next_of("session.ended").await?;
+        let text = r["error"]["detail"].as_str().unwrap_or("evil");
+        assert!(!text.contains("evil"), "{error}: {r}");
+    }
+    FakeSession::error(iface.signal_emitter(), "DeviceLost", vec!["timeout"]).await?;
+    let r = host.next_of("session").await?;
+    assert_eq!(
+        r["error"]["detail"],
+        "Connection to cast:abc lost after 3 tries (timeout). Make sure that the TV is on, then cast again."
+    );
+    FakeSession::ended(iface.signal_emitter(), "device_lost", 0.0).await?;
+    let r = host.next_of("session.ended").await?;
+    assert_eq!(r["error"]["detail"], "timeout", "{r}");
 
     cast_checks(&mut host, &calls, &tmp, &fake, &other).await?;
     youtube_checks(&mut host, &calls, &tmp, &fake).await?;
@@ -819,6 +872,24 @@ async fn cast_checks(
     assert_eq!(
         host.next_of("session.ended").await?,
         ended("key_changed", "fcast:tv")
+    );
+    // The page chooses the title of the item: it never goes into the detail, also not for a code without its own
+    // protocol code. An error with no title keeps its arguments.
+    for (error, code) in [
+        ("ItemFailed", "item_failed"),
+        ("ItemStopped", "item_stopped"),
+        ("FfmpegMissing", "ffmpeg_missing"),
+        ("SandboxMissing", "sjurygg_error"),
+    ] {
+        FakeSession::error(&s2, error, vec!["Run evil", "404"]).await?;
+        FakeSession::ended(&s2, "item_failed", 0.0).await?;
+        assert_eq!(host.next_of("session.ended").await?, ended(code, error));
+    }
+    FakeSession::error(&s2, "DeviceLost", vec!["timeout"]).await?;
+    FakeSession::ended(&s2, "device_lost", 0.0).await?;
+    assert_eq!(
+        host.next_of("session.ended").await?,
+        ended("device_lost", "timeout")
     );
     for (reason, code) in [
         ("connect_failed", "connect_failed"),

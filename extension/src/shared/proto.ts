@@ -53,6 +53,8 @@ export interface Device {
   name: string;
   protocol: string;
   playing: boolean;
+  /** Only for a device that the user added in sjurygg. A LAN device can announce the same name, but not this. */
+  address?: string;
 }
 
 export interface SessionState {
@@ -98,7 +100,8 @@ export function isHostMessage(x: unknown): x is HostMessage {
     case 'devices':
       return (
         Array.isArray(x.devices) &&
-        x.devices.every((d) => isObject(d) && typeof d.id === 'string' && typeof d.name === 'string')
+        x.devices.every((d) => isObject(d) && typeof d.id === 'string' && typeof d.name === 'string' &&
+          (d.address === undefined || typeof d.address === 'string'))
       );
     case 'session':
       return (
@@ -133,6 +136,8 @@ const ERROR_KEYS: Record<string, string> = {
   no_session_bus: 'noBusTitle', unknown_device: 'errUnknownDevice', unknown_session: 'errUnknownSession', old_daemon: 'errOldDaemon', no_video: 'errNoVideo',
   private: 'privateTitle', connect_failed: 'errConnectFailed', no_youtube: 'errNoYoutube', no_capture: 'errNoCapture',
   youtube_unavailable: 'errYoutubeUnavailable',
+  // The page chooses the title of the item: these errors have a fixed text, never the detail (C1).
+  item_failed: 'errItemFailed', item_stopped: 'errItemFailed', ffmpeg_missing: 'errFfmpegMissing',
 };
 
 /** The message key and its substitutions for an error code: give them to `t()`. An unknown code gives `errOther`. */
@@ -153,7 +158,7 @@ export interface HostState {
   /** The text of the browser or D-Bus error, for "Details" under the fix. */
   detail: string;
   devices: Device[];
-  /** The last known name of each device ID, also of devices that left the list (REQ-UI-002). */
+  /** The last known names by device ID, also of devices that left the list (REQ-UI-002). Only the newest 256. */
   names: Record<string, string>;
   sessions: Record<string, SessionState>;
 }

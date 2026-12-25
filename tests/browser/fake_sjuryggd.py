@@ -70,6 +70,8 @@ calls_file = sys.argv[1]
 devices = [
     ('fake:tv1', 'Test TV', 'cast', ['127.0.0.1:8009']),
     ('fake:tv2', 'Test FCast', 'fcast', ['127.0.0.1:46899']),
+    # Added by the user. The host moves it to the top. The long address must wrap in the popup.
+    ('manual:tv', 'Added TV', 'unknown', ['living-room-television-with-a-very-long-host-name.home.arpa', '127.0.0.1']),
 ]
 settings = {'already_playing': 'ask'}
 # As sjuryggd weburl::OPTION_KEYS and HEADER_NAMES.

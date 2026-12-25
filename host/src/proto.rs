@@ -518,6 +518,10 @@ pub struct Device {
     pub name: String,
     pub protocol: String,
     pub playing: bool,
+    /// The address of a device that the user added. A discovered device has none: its address comes from the network
+    /// and proves nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

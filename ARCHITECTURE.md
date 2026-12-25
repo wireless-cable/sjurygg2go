@@ -140,7 +140,7 @@ The background of Vivaldi is a service worker and can stop when idle. The per-ta
 while a cast runs. This is **Documented** for Chrome 116 and later.
 
 The host state is in `storage.session` under the key `host`. It has the connection state, the error text, the
-devices, the last known name of each device, and the sjurygg sessions. The popup and the pages read it.
+devices, the last known names of the newest 256 devices, and the sjurygg sessions. The popup and the pages read it.
 `storage.onChanged` tells them each change. They send two runtime messages to the background:
 
 - `refresh` sends a new `devices.list`. The answer is the new host state.
@@ -278,7 +278,7 @@ Every message has `v` (protocol version, 1), `id` (number, set by the extension 
 | ext → host | `capture.end` | `session` |
 | ext → host | `session.control` | `session`, `action` (`pause`, `resume`, `stop`, `seek`, `volume`, `text_track`), `value` |
 | host → ext | `result` | `id`, `ok`, `error` (`code`, `detail`), `session` and `mode` (only for a `cast.url` or `cast.youtube` that started: the session number, and `append` or `replace`) |
-| host → ext | `devices` | `id` (only in the answer to `devices.list`), list of `id`, `name`, `protocol`, `playing` |
+| host → ext | `devices` | `id` (only in the answer to `devices.list`), list of `id`, `name`, `protocol`, `playing`, `address` (optional: only for a device that the user added in sjurygg). These devices come first. |
 | host → ext | `session` | `session`, `device`, `state`, `position`, `duration`, `live`, `dvr_window`, `text_tracks`, `item`, `up_next`, `place`, `error` (optional: `code`, `detail`) |
 | host → ext | `session.ended` | `session`, `last_position`, `reason` (`stopped`, `finished`, `error`), `error` (only for `error`: `code`, `detail`) |
 
@@ -300,7 +300,7 @@ Answers:
   (`GetManagedObjects` on the `Daemon1` path), at most 64. Thus a new popup or a restarted background knows the
   sessions that started before it. The host sends each push when it reads that session. Thus an older snapshot
   cannot follow a newer push. The whole step has the 20 s limit.
-- The host cuts each string from sjuryggd to 1 KiB. This applies to the device ID and name, the protocol, the state,
+- The host cuts each string from sjuryggd to 1 KiB. This applies to the device ID, name and address, the protocol, the state,
   the item, the track ID and label, and the error text. The host sends at most 64 text tracks for each session.
 - `up_next` of a `session` message is the list of the titles after `item` in `Session1.Queue`, at most 64. `place`
   is the place of `item` in the queue, from 1. `Session1` has no index of the current item, so the host takes the
@@ -311,7 +311,8 @@ Answers:
 - `session` is the decimal number `n` of the sjuryggd session, with no sign and no leading zero. Each other value
   gives `unknown_session`.
 - The `error` of a `session` message is a `Session1.Error` of `sjuryggd`. Its `detail` is the user text of
-  `sjurygg_dbus::error_text`. It can contain the title of an item.
+  `sjurygg_dbus::error_text`. It never contains the title of an item, because the page chooses the title (C1). The host
+  puts "an item" in place of the title when it receives the signal, so the `error` of `session.ended` has no title too.
 
 Limits and checks (REQ-HST-003):
 
@@ -444,10 +445,11 @@ proposals: `StreamFormat`, and later `YtDlpMissing`.
 
 The other session members (`Pause`, `Seek`, `SetVolume`, `SetTextTrack`, `Stop`, the state and position properties) exist in sjurygg today and do
 not change. The host maps the `Ended` reasons `item_failed`, `connect_failed` and `device_lost` to the
-`session.ended` reason `error`. The `error` of that push is the last `Error` signal of the session, with its
-arguments as `detail` (`KeyChanged` gives `key_changed` with the device ID). With no `Error` signal, it is the `Ended`
-reason. sjuryggd can remove a session right after its `Error`: then the `session` push of the error has no snapshot,
-and only `session.ended` has the error.
+`session.ended` reason `error`. The `error` of that push is the last `Error` signal of the session. For `KeyChanged`
+(the device ID), `ConnectFailed`, `DeviceLost` and `FetchBlocked`, the `detail` is the arguments of the signal. For
+each other code, it is the name of the code: the arguments can contain the item title, which the page chooses. With no
+`Error` signal, it is the `Ended` reason. sjuryggd can remove a session right after its `Error`: then the `session`
+push of the error has no snapshot, and only `session.ended` has the error.
 
 ### 5.3 How sjuryggd handles a URL
 
@@ -472,8 +474,11 @@ flowchart TB
   redirects to, or lists, an `http` address is refused.
 - Home network: `sjuryggd` accepts a private address only when the page is on the home network too (sjurygg
   REQ-WEB-020). From sjuryggd 1.2.0, each address in the subnet of an interface of the PC is private. This includes
-  global IPv6 addresses and public IPv4 addresses. Rule: the page counts as on the home network only when the host of
-  `page_url` is a literal IP address that is private. A page on an address of this PC does not count. sjurygg2go does
+  global IPv6 addresses and public IPv4 addresses. From sjuryggd 1.2.1, a global IPv6 address in the /56 of this PC is
+  private too. sjurygg accepts one risk here. Some providers give a home less than a /56. Then a page on the literal
+  IPv6 address of a neighbour also counts as on the home network. When a redirect or a playlist gives a private
+  address, the server that sent it must also have a private address. Rule: the page counts as on the home network only
+  when the host of `page_url` is a literal IP address that is private. A page on an address of this PC does not count. sjurygg2go does
   not send `webRequest` `details.ip`: with a proxy, `details.ip` is the address of the proxy, and it can be missing.
 - Cookies: `sjuryggd` keeps the headers in memory, for that cast only. It sends them only to the origin of the video
   (scheme, host and port). It does not send them after a redirect to another origin, or to the receiver (sjurygg
@@ -552,8 +557,9 @@ flowchart LR
 | C4 | sjuryggd leaks the cookies. | sjuryggd keeps the headers in memory for that cast only. It sends them only to the origin of the video, never after a redirect to another origin, never to the receiver (sjurygg REQ-WEB-030). It never writes them to a file, a log, a command line or a subprocess. It gives no URL and no video ID to a subprocess (sjurygg REQ-WEB-010). |
 | C4 | The host starts `sjurygg-gtk` for the menu dialog. The dialog has the environment of the browser (except `G_MESSAGES_DEBUG`), for example `DISPLAY` and `PATH`. | No new risk. The browser, the host and the dialog are all in the trust zone of the user. The host looks for the program in this order: the folder of the host program, then each absolute `PATH` entry (`sjurygg_dbus::search_dirs`). It ignores relative `PATH` entries and never starts a bare name ([§5.1](#51-new-methods-on-sjuryggdaemon1)). Thus, only the user must be able to write the folder of the host. The command line has only the device ID. |
 | C4 | A session-bus peer of the same user sends a false method reply to the host before sjuryggd answers. zbus finds the call of a reply by its serial. | Accepted: such a peer is inside the trusted zone of the user (above). The host checks the shape of each reply. |
-| C5 | A hostile server sends a redirect or a DNS answer to an address in the LAN or on this PC, or a false certificate. | The proxy checks the address on each request and each redirect. It connects to the checked address, follows at most 5 redirects and always checks TLS (sjurygg REQ-WEB-011, REQ-WEB-012, REQ-WEB-020). The refusal of the addresses of this PC and the private class of its subnets need sjuryggd 1.2.0. sjuryggd 1.1.0 refuses only the loopback addresses of this PC. It reads a global IPv6 address in the LAN as public. |
+| C5 | A hostile server sends a redirect or a DNS answer to an address in the LAN or on this PC, or a false certificate. | The proxy checks the address on each request and each redirect. It connects to the checked address, follows at most 5 redirects and always checks TLS (sjurygg REQ-WEB-011, REQ-WEB-012, REQ-WEB-020). The refusal of the addresses of this PC and the private class of its subnets need sjuryggd 1.2.0. The check of the server that sent a redirect or a playlist needs sjuryggd 1.2.1. sjuryggd 1.1.0 refuses only the loopback addresses of this PC. It reads a global IPv6 address in the LAN as public. |
 | C5 | A hostile server attacks a parser through the stream data. | `ffmpeg` and `ffprobe` do not run for a web item and have no network access (sjurygg REQ-WEB-010). sjuryggd writes each HLS playlist of at most 2 MiB again, from a list of permitted tags. Each URI becomes a name under the token. |
+| C6 | A LAN device announces the name of a device that the user added, so that the user casts to it. | The host sends an address only for an added device, and lists these devices first. The popup shows the address in the line under the name. A device cannot write in that line. The context menu shows it after the name. A name can look like a name with an address, so the menu has a separator between the added and the discovered devices. |
 | C6 | The receiver or another LAN device receives the cookies or the web URL. | The receiver receives only the token URL. Only `Content-Length`, `Content-Range` and `Accept-Ranges` pass to it. sjuryggd sets `Content-Type` itself (sjurygg REQ-WEB-030). sjuryggd 1.2.0 also writes a playlist behind Unicode white space again. sjuryggd 1.1.0 sends it to the receiver with its web URLs. |
 
 ## 8. Cross-cutting rules

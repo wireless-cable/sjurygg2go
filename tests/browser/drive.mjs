@@ -82,7 +82,7 @@ async function menuCheck(b) {
   await b.inPage('direct.html', `document.querySelector('video').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })), true`);
   await sleep(1000);
   check('IT-UI-010 context menu has "Cast video to"', (await has('cast')) === true);
-  check('IT-UI-010 context menu has the 2 devices of the fake sjuryggd', (await has('dev:fake:tv1')) === true && (await has('dev:fake:tv2')) === true);
+  check('IT-UI-010 context menu has the 3 devices of the fake sjuryggd', (await has('dev:fake:tv1')) === true && (await has('dev:fake:tv2')) === true && (await has('dev:manual:tv')) === true);
   check('IT-UI-010 control: an unknown menu item is not found', (await has('no-such-item')) === false);
   // R5: the DRM state arrives before any right-click, so the menu of a DRM page is ready when it opens.
   await b.activate('drm.html');
@@ -166,7 +166,7 @@ async function castCheck(b, tabId) {
   const video = (sel = 'video') => b.inPage('hls.html', VIDEO(sel)).then(JSON.parse);
   let p = await b.popup(tabId, `${browser}-cast-before`);
   let v = await read(p);
-  check('IT-UI-002 the popup shows no card for the session of another client (mockup 2A)', v.cards === 0 && v.devices.length === 2, `cards ${v.cards}`);
+  check('IT-UI-002 the popup shows no card for the session of another client (mockup 2A)', v.cards === 0 && v.devices.length === 3, `cards ${v.cards}`);
   await b.activate('hls.html');
   await sleep(1000);
   await b.inPage('hls.html', SEEKS('video'));
@@ -229,7 +229,7 @@ async function castCheck(b, tabId) {
   ENDED_CMD('error ItemStopped clip MEDIA_ERROR');
   signal('SIGWINCH');
   const msg = await until(() => p.evaluate(`document.querySelector('.cast .error')?.textContent ?? ''`));
-  check('IT-UI-002 a session error ItemStopped shows on the card, and the card stays', /stopped clip \(MEDIA_ERROR\)/.test(msg) && (await read(p)).cards === 1, msg);
+  check('IT-UI-002 a session error ItemStopped shows on the card, and the card stays', /stopped an item \(MEDIA_ERROR\)/.test(msg) && (await read(p)).cards === 1, msg);
   await p.evaluate(`(() => { const s = document.querySelector('.cast .seek'); s.value = '2'; s.dispatchEvent(new Event('change')); return true; })()`);
   await until(() => /^Seek 2(\.0)?$/m.test(calls()));
   await b.inPage('hls.html', 'globalThis.b2tvSeeks = [], true');
@@ -460,6 +460,7 @@ function hostPids() {
 }
 const POPUP_TEXT = `JSON.stringify((() => ({
   devices: [...document.querySelectorAll('.device .ellipsis')].map((e) => e.textContent),
+  details: [...document.querySelectorAll('.device .dim')].map((e) => e.textContent),
   fix: document.querySelector('.fix h2')?.textContent ?? '',
   cmd: document.querySelector('.fix code')?.textContent ?? '',
   noDevice: !!document.querySelector('.no-device'),
@@ -479,7 +480,9 @@ async function hostCheck(b, tabId) {
   await restartCheck(b, tabId);
   let p = await b.popup(tabId, `${browser}-host-cast`);
   let v = await read(p);
-  check('IT-UI-001 popup lists the devices of the fake sjuryggd', v.devices.join() === 'Test TV,Test FCast', v.devices.join());
+  check('IT-UI-001 popup lists the devices of the fake sjuryggd', v.devices.join() === 'Added TV,Test TV,Test FCast', v.devices.join());
+  check('IT-UI-001 only the device that the user added shows its address, and it comes first',
+    v.details[0] === 'living-room-television-with-a-very-long-host-name.home.arpa' && !v.details.slice(1).some((d) => /127\.0/.test(d)), v.details.join(' | '));
   check('IT-UI-060 control: with the host and sjuryggd, the popup shows no fix', v.fix === '', v.fix);
   check('IT-UI-002 the session of the tab shows its device', v.cast === 'Casting to Test TV' && v.state === 'playing', `${v.cast} ${v.state}`);
   check('IT-UI-060 "Search again" is next to "Cast to"', v.searchNextToCastTo);
@@ -508,7 +511,7 @@ async function hostCheck(b, tabId) {
   await sleep(1500);
   check('IT-UI-010 a DevicesChanged push adds the new device to the menu', !before && (await menuHas(b, 'dev:fake:tv3')) === true, `before: ${before}`);
   const opts = await b.options();
-  check('IT-UI-040 the settings page shows the checks', opts === 'Found|Answers|3 found', opts);
+  check('IT-UI-040 the settings page shows the checks', opts === 'Found|Answers|4 found', opts);
 
   signal('SIGUSR2');
   await sleep(1500);
@@ -1604,7 +1607,8 @@ async function vivaldi() {
         return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()`));
       for (const type of ['mousePressed', 'mouseReleased']) await cdp.call('Input.dispatchMouseEvent', { type, x, y, button: 'right', clickCount: 1 }, pages[p].sessionId);
       await sleep(1500);
-      xkey('Up', 'Up', 'Up', 'Right', ...(device === 'Test FCast' ? ['Down'] : []), 'Return');
+      // The first item is the added device.
+      xkey('Up', 'Up', 'Up', 'Right', 'Down', ...(device === 'Test FCast' ? ['Down'] : []), 'Return');
     },
   });
   await menuCheck(api);
@@ -1756,8 +1760,11 @@ async function firefox() {
       const { contexts: top } = await bidi.call('browsingContext.getTree', { 'moz:scope': 'chrome' });
       const ok = await evaluate(top[0].context, `(() => { const m = document.getElementById('contentAreaContextMenu');
         const item = m.state === 'open' && [...m.querySelectorAll('menuitem')].find((i) => i.label === ${JSON.stringify(device)});
-        item?.doCommand(); m.hidePopup(); return !!item; })()`);
-      check('IT-UI-010 control: the open Firefox menu has the device item', ok === true);
+        const own = [...m.querySelectorAll('menuitem')].find((i) => i.label === 'Added TV · living-room-television-with-a-very-long-host-name.home.arpa');
+        const added = own?.nextElementSibling?.localName === 'menuseparator' && own.parentNode.querySelectorAll('menuseparator').length === 1;
+        item?.doCommand(); m.hidePopup(); return JSON.stringify([!!item, added]); })()`).then(JSON.parse);
+      check('IT-UI-010 control: the open Firefox menu has the device item', ok[0] === true);
+      check('IT-UI-010 the menu shows the address of the added device, and a separator after it', ok[1] === true);
     },
     popup: async (tabId, name) => {
       await go(`${ext}popup.html?tab=${tabId}`);

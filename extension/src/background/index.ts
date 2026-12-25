@@ -312,14 +312,18 @@ function updateMenu(tabId: number | undefined): Promise<void> {
     if (!allowed) return void root(t('menuAllowFirst'));
     if (devices.length === 0) return void root(t('menuNoDevice'), false);
     root(t('menuCastTo'));
-    for (const d of devices) {
+    devices.forEach((d, i) => {
+      // The host lists the added devices first. A LAN device can announce a name that looks like "name · address":
+      // it cannot get above this line.
+      if (!d.address && devices[i - 1]?.address) menus.create({ id: 'added-end', parentId: 'cast', type: 'separator', contexts: ['video'] });
+      const label = d.address ? `${d.name} · ${d.address}` : d.name;
       menus.create({
         id: `dev:${d.id}`,
         parentId: 'cast',
-        title: d.playing ? t('withPlaying', d.name) : d.name,
+        title: d.playing ? t('withPlaying', label) : label,
         contexts: ['video'],
       });
-    }
+    });
   });
   return menuBuild.catch((e) => console.warn('sjurygg2go: menu', String(e)));
 }

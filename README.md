@@ -69,7 +69,7 @@ Designers and testers are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 | System | Linux with a D-Bus session bus |
 | Browsers | Vivaldi, Google Chrome (one Chromium build, Manifest V3) or Firefox. Flatpak and Snap browsers are not supported. The tests run in Vivaldi and Firefox. The extension was not tested in Chrome yet. |
 | Receivers | The receivers of sjurygg: Google Cast, FCast |
-| sjurygg | Installed into `~/.local` as its README tells you ([Install into ~/.local](https://github.com/wireless-cable/sjurygg-cast#install-into-local)). Without sjuryggd, the popup shows "sjurygg does not answer". Use sjuryggd 1.2.0 or later: it has security fixes for web videos. It refuses a video from a web server on the same PC. |
+| sjurygg | Installed into `~/.local` as its README tells you ([Install into ~/.local](https://github.com/wireless-cable/sjurygg-cast#install-into-local)). Without sjuryggd, the popup shows "sjurygg does not answer". Use sjuryggd 1.2.1 or later: it has security fixes for web videos and for the home network. It refuses a video from a web server on the same PC. |
 
 ## Install
 
@@ -85,10 +85,10 @@ zip file for each browser, the host for Linux x86_64, and `SHA256SUMS`.
 1. Download the files of the release into a folder that stays. The host files of the browsers hold the path of
    `sjurygg2go-host` in this folder. Only your user must be able to write this folder: the host starts
    `sjurygg-gtk` from its own folder first. Do not use a shared folder such as `/tmp`.
-2. Check and unpack the files. Replace `1.1.2` with the version of your release:
+2. Check and unpack the files. Replace `1.1.3` with the version of your release:
 
    ```sh
-   V=1.1.2
+   V=1.1.3
    sha256sum -c SHA256SUMS
    tar -xzf "sjurygg2go-host-${V}-x86_64-linux.tar.gz"
    unzip -q "sjurygg2go-${V}-chromium.zip" -d chromium

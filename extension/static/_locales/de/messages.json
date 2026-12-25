@@ -489,6 +489,12 @@
   "errConnectFailed": {
     "message": "sjurygg kann keine Verbindung zum Fernseher herstellen. Prüfen Sie, ob der Fernseher eingeschaltet ist, und übertragen Sie dann erneut."
   },
+  "errItemFailed": {
+    "message": "Der Fernseher kann dieses Video nicht abspielen. Wahrscheinlich unterstützt er das Format nicht."
+  },
+  "errFfmpegMissing": {
+    "message": "sjurygg kann dieses Video nicht für diesen Fernseher umwandeln. ffmpeg ist nicht installiert."
+  },
   "errKeyChanged": {
     "message": "Der Fernseher hat einen neuen Schlüssel, und sjurygg vertraut ihm nicht. Wenn Sie die TV-App neu installiert haben, führen Sie aus: $CMD$, und übertragen Sie dann erneut. Wenn nicht, gibt sich vielleicht ein anderes Gerät als der Fernseher aus: Führen Sie den Befehl dann nicht aus.",
     "placeholders": {

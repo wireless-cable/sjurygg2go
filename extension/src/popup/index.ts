@@ -288,10 +288,12 @@ async function render(): Promise<void> {
   } else {
     const dl = h('div', { class: 'card', role: 'list', 'aria-labelledby': 'devices-head' });
     for (const d of hostS.devices) {
-      const proto = t(d.protocol === 'fcast' ? 'protoFcast' : 'protoGooglecast');
+      // sjurygg does not know the protocol of an added device before the device answers.
+      const proto = d.protocol === 'unknown' ? '' : t(d.protocol === 'fcast' ? 'protoFcast' : 'protoGooglecast');
+      const detail = [proto, d.address].filter(Boolean).join(' · ');
       const b = h('button', { class: 'row device', type: 'button', disabled: !sel, 'data-focus': `device:${d.id}` },
         TV(), h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, d.name),
-          h('span', { class: 'dim' }, d.playing ? t('withPlaying', proto) : proto)));
+          h('span', { class: 'dim' }, d.playing ? t('withPlaying', detail) : detail)));
       b.addEventListener('click', () => {
         if (!sel) return;
         status(t('castSending', d.name));

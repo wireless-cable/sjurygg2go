@@ -489,6 +489,12 @@
   "errConnectFailed": {
     "message": "sjurygg 無法連線到電視。請確認電視已開啟，然後再投放一次。"
   },
+  "errItemFailed": {
+    "message": "電視無法播放這部影片。電視可能不支援這種格式。"
+  },
+  "errFfmpegMissing": {
+    "message": "sjurygg 無法為這台電視轉換這部影片。尚未安裝 ffmpeg。"
+  },
   "errKeyChanged": {
     "message": "電視有新的金鑰，sjurygg 不信任它。如果您重新安裝了電視 App，請執行：$CMD$，然後再投放一次。如果沒有，可能有其他裝置假冒這台電視：這時請不要執行這個指令。",
     "placeholders": {

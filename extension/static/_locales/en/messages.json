@@ -489,6 +489,12 @@
   "errConnectFailed": {
     "message": "sjurygg cannot connect to the TV. Make sure that the TV is on, then cast again."
   },
+  "errItemFailed": {
+    "message": "The TV cannot play this video. Probably the TV does not support the format."
+  },
+  "errFfmpegMissing": {
+    "message": "sjurygg cannot convert this video for this TV. ffmpeg is not installed."
+  },
   "errKeyChanged": {
     "message": "The TV has a new key, and sjurygg does not trust it. If you installed the TV app again, run: $CMD$, then cast again. If you did not, another device may pretend to be the TV: then do not run it.",
     "placeholders": {

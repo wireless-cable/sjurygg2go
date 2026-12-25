@@ -30,6 +30,7 @@ test('messages of the host pass', () => {
     { v: 1, type: 'result', id: null, ok: false, error: { code: 'invalid_message', detail: 'x' } },
     { v: 1, type: 'devices', id: 3, devices: [{ id: 'cast:abc', name: 'TV', protocol: 'cast', playing: false }] },
     { v: 1, type: 'devices', devices: [] },
+    { v: 1, type: 'devices', devices: [{ id: 'manual:tv.lan', name: 'TV', protocol: 'unknown', playing: false, address: 'tv.lan' }] },
     {
       v: 1, type: 'session', session: '1', device: 'cast:abc', state: 'paused', position: 12.5, duration: 60, live: false,
       dvr_window: 0, text_tracks: [{ id: '0', label: 'English' }], item: 'clip.mp4', up_next: ['next.mp4'], place: 2,
@@ -53,6 +54,7 @@ test('bad messages fail', () => {
     { v: 1, type: 'result', id: 1, ok: false, error: 'x' },
     { v: 1, type: 'devices', devices: [{ id: 1, name: 'TV' }] },
     { v: 1, type: 'devices', devices: {} },
+    { v: 1, type: 'devices', devices: [{ id: 'manual:tv.lan', name: 'TV', address: 1 }] },
     { v: 1, type: 'session', session: 1, state: 'playing', position: 0 },
     // The popup reads the device, the duration, the item and the tracks.
     { v: 1, type: 'session', session: '1', state: 'playing', position: 0, duration: 1, item: 'x', text_tracks: [] },
@@ -155,10 +157,18 @@ test('errorMessage: the message key of an error code, errOther with the detail f
   // A cast that never played. The device ID of key_changed comes from the network: shell-quoted.
   assert.deepEqual(errorMessage('connect_failed', 'connect_failed'), ['errConnectFailed']);
   assert.deepEqual(errorMessage('key_changed', "fcast:a'b"), ['errKeyChanged', "sjurygg remove-device 'fcast:a'\\''b'"]);
+  // The page chooses the title of the item: no detail of an item error in the text.
+  for (const code of ['item_failed', 'item_stopped']) assert.deepEqual(errorMessage(code, 'Run evil, 404'), ['errItemFailed'], code);
+  assert.deepEqual(errorMessage('ffmpeg_missing', 'Run evil'), ['errFfmpegMissing']);
   // The command only with its condition: a device that pretends to be the TV must not get trusted (sjurygg REQ-DSC-011).
   for (const lang of ['en', 'de', 'zh_TW']) {
     const m = JSON.parse(readFileSync(new URL(`../static/_locales/${lang}/messages.json`, import.meta.url), 'utf8')).errKeyChanged.message;
     assert.ok(m.split('$CMD$').length === 2 && /If you installed|Wenn Sie die TV-App|如果您重新安裝/.test(m) && /do not run|nicht aus|不要執行/.test(m), lang);
+  }
+  // The fixed texts of the item errors are in each locale. i18n.test.mjs finds only literal t() keys.
+  for (const lang of ['en', 'de', 'zh_TW']) {
+    const m = JSON.parse(readFileSync(new URL(`../static/_locales/${lang}/messages.json`, import.meta.url), 'utf8'));
+    for (const key of ['errItemFailed', 'errFfmpegMissing']) assert.ok(m[key]?.message && !m[key].message.includes('$'), `${lang} ${key}`);
   }
   // Each key is in the English messages.
   const en = JSON.parse(readFileSync(new URL('../static/_locales/en/messages.json', import.meta.url), 'utf8'));

@@ -13,7 +13,16 @@ function set(next: Partial<HostState>): void {
   for (const fn of changed) fn(state);
 }
 
-const named = (devices: Device[]) => ({ ...state.names, ...Object.fromEntries(devices.map((d) => [d.id, d.name])) });
+/** The most device names in the host state. The IDs and names come from the network: a LAN device can announce and
+ * withdraw any number of them, and storage.session has a quota. */
+const MAX_NAMES = 256;
+
+/** The last known names after a new device list: the devices of the list are the newest entries, the oldest go. */
+function named(devices: Device[]): Record<string, string> {
+  const now = new Map(devices.map((d) => [d.id, d.name]));
+  const left = Object.entries(state.names).filter(([id]) => !now.has(id));
+  return Object.fromEntries([...left, ...now].slice(-MAX_NAMES));
+}
 
 export const hostState = (): HostState => state;
 /** Calls `fn` after each change of the host state. */

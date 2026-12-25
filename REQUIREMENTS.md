@@ -263,7 +263,8 @@ sjurygg2go needs these functions in sjurygg. sjurygg owns them. [ARCHITECTURE.md
 
 > **REQ-UI-001 (MUST)** — Popup: videos and devices.
 > **Requirement:** The popup lists the videos of the tab (REQ-DET-001) and the devices of `sjuryggd`. The popup selects
-> the largest video that plays. A click on a device casts the selected video to that device.
+> the largest video that plays. A click on a device casts the selected video to that device. Devices that the user
+> added in sjurygg come first and show their address.
 > **Acceptance:** Mockup 1. Two clicks from the toolbar start a cast.
 > **Tests:** IT-DET-001, IT-UI-001
 
@@ -282,7 +283,8 @@ sjurygg2go needs these functions in sjurygg. sjurygg owns them. [ARCHITECTURE.md
 > **REQ-UI-010 (MUST)** — Context menu.
 > **Requirement:** The context menu of a video has "Cast video to", with one item for each device from the last device
 > list. The list refreshes in the background when the devices change. With no device, the item says "No device found"
-> and is disabled. On a DRM video the item says that the video cannot be cast.
+> and is disabled. On a DRM video the item says that the video cannot be cast. Devices that the user added come first,
+> show their address, and have a separator after them.
 > **Acceptance:** Mockup 3, in Vivaldi and in Firefox.
 > **Tests:** IT-UI-010
 
