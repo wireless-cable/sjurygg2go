@@ -89,7 +89,7 @@ for b in $browsers; do
   src=chromium
   [[ $b == firefox ]] && src=firefox
   cp -r $repo/extension/dist/$src $run/ext-$b
-  python3 -I -c 'import json,sys; p=sys.argv[1]; m=json.load(open(p)); m["host_permissions"]=["*://127.0.0.1/*"]; json.dump(m,open(p,"w"),indent=1)' \
+  python3 -I -c 'import json,sys; p=sys.argv[1]; m=json.load(open(p)); m["host_permissions"]=["*://127.0.0.1/*"]; m["commands"]={"_execute_action":{"suggested_key":{"default":"Ctrl+Shift+U"}}}; json.dump(m,open(p,"w"),indent=1)' \
     $run/ext-$b/manifest.json
 done
 

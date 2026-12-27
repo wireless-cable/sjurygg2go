@@ -17,7 +17,7 @@ npm ci --ignore-scripts
 npm run typecheck
 npm test
 npm run build
-npx --no web-ext lint --source-dir extension/dist/firefox --warnings-as-errors
+npx --no -- addons-linter --warnings-as-errors extension/dist/firefox
 cargo fmt --manifest-path host/Cargo.toml --check
 cargo clippy --manifest-path host/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path host/Cargo.toml --locked

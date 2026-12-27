@@ -19,7 +19,7 @@ if not d:
 
 
 def code(name):
-    k = x.XKeysymToKeycode(d, x.XStringToKeysym({"shift": b"Shift_L"}.get(name, name.encode())))
+    k = x.XKeysymToKeycode(d, x.XStringToKeysym({"shift": b"Shift_L", "ctrl": b"Control_L"}.get(name, name.encode())))
     if not k:
         sys.exit(f"xkey.py: unknown key {name}")
     return k

@@ -130,7 +130,7 @@ The extensions are installed by hand (unpacked or a temporary add-on). Store rel
 > **REQ-ARC-002 (MUST)** — One source for both browsers.
 > **Requirement:** One TypeScript source makes the Chromium build (Vivaldi and Chrome) and the Firefox build. The differences between the
 > browsers are in one module.
-> **Acceptance:** The build makes two folders from one source tree. `web-ext lint` gives 0 errors on the Firefox
+> **Acceptance:** The build makes two folders from one source tree. `addons-linter` gives 0 errors on the Firefox
 > build.
 > **Tests:** UT-ARC-002
 

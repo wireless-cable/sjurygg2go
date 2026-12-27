@@ -1,7 +1,8 @@
 // Drives one test browser. B2TV_MODE selects the checks:
 //   main     IT-DET-001, IT-DET-002, IT-DET-004, IT-UI-010, IT-UI-030, the host checks (IT-ARC-001,
 //            IT-UI-060, IT-CST-010), the casts (IT-S2T-001, IT-CST-002, IT-CST-020, IT-CST-021, IT-UI-020,
-//            IT-S2T-007), the keyboard (IT-L10N-010), the removal of a site (IT-PRV-003), screenshots. The
+//            IT-S2T-007), the keyboard (IT-L10N-010), the removal of a site (IT-PRV-003), a
+//            toolbar click on a site with no host permission (IT-PRV-002), screenshots. The
 //            sources and the start position (IT-SRC-001, IT-SRC-010, IT-CST-001, IT-CST-003, IT-UI-003), the theme
 //            (IT-UI-050), another extension ID (IT-HST-004), the manifest warnings (IT-ARC-004), and the requests of
 //            the extension (IT-PRV-030, Vivaldi only), a YouTube cast and its errors (IT-S2T-003)
@@ -207,6 +208,8 @@ async function castCheck(b, tabId) {
   const want = JSON.stringify([[en('upNext'), '2'], [['2', 'Trailer one'], ['3', 'Trailer two']]]);
   const upNext = await until(() => p.evaluate(UP_NEXT).then((x) => x === want || false));
   check('IT-UI-002 the card shows "Up next" with the 2 queued items, their places and the count (mockup 2A)', upNext === true, await p.evaluate(UP_NEXT));
+  const tips = await p.evaluate(`[...document.querySelectorAll('.up-next .title')].map((x) => x.title).join('|')`);
+  check('IT-UI-002 each "Up next" title has its full text as the tooltip', tips === 'Trailer one|Trailer two', tips);
   await p.shot(`${browser}-up-next`);
   // R1: "Add to the queue" from the same tab keeps the link of the session. The note stays, and Stop below still
   // resumes the tab video.
@@ -364,6 +367,10 @@ async function busyCheck(b, tabId) {
   const sheet = await p.evaluate(`JSON.stringify([document.querySelector('.sheet h2')?.textContent, document.querySelector('.sheet p')?.textContent,
     document.querySelector('.sheet input[value=append]')?.checked, document.querySelector('.sheet input[type=checkbox]')?.checked])`).then(JSON.parse);
   await p.shot(`${browser}-busy-tv`);
+  const wide = await p.evaluate(`(() => { const all = ['.sheet h2', '.sheet p', '#status'].map((q) => document.querySelector(q)), old = all.map((x) => x.textContent);
+    const over = all.map((x) => { x.textContent = 'W'.repeat(200); const o = ${OVERFLOW}; x.textContent = ''; return o; });
+    all.forEach((x, i) => { x.textContent = old[i]; }); return over.join(); })()`);
+  check('IT-UI-050 a long name with no space stays in the head and the text of the busy-TV sheet and in the status line', wide === '0,0,0', `overflow ${wide} px`);
   // aria-modal: Shift+Tab from the first control goes to the last control of the sheet, and Tab goes back.
   const focusAt = () => p.evaluate(`JSON.stringify([document.querySelector('.sheet')?.getAttribute('aria-modal'), document.activeElement?.dataset.focus ?? document.activeElement?.tagName])`).then(JSON.parse);
   const f0 = await focusAt();
@@ -481,6 +488,9 @@ async function hostCheck(b, tabId) {
   let p = await b.popup(tabId, `${browser}-host-cast`);
   let v = await read(p);
   check('IT-UI-001 popup lists the devices of the fake sjuryggd', v.devices.join() === 'Added TV,Test TV,Test FCast', v.devices.join());
+  const cut = await p.evaluate(`JSON.stringify([...document.querySelectorAll('.ellipsis')].map((x) => [x.textContent, x.title]))`).then(JSON.parse);
+  check('IT-UI-001 IT-UI-002 each line that can be cut (site, videos, devices, cast) has its full text as the tooltip',
+    cut.length >= 6 && cut.every(([text, tip]) => text !== '' && text === tip), JSON.stringify(cut));
   check('IT-UI-001 only the device that the user added shows its address, and it comes first',
     v.details[0] === 'living-room-television-with-a-very-long-host-name.home.arpa' && !v.details.slice(1).some((d) => /127\.0/.test(d)), v.details.join(' | '));
   check('IT-UI-060 control: with the host and sjuryggd, the popup shows no fix', v.fix === '', v.fix);
@@ -1048,6 +1058,16 @@ async function siteCheck(b) {
   const script = await scripts();
   check('IT-PRV-003 an allowed site: the stream, the video and the content script', !!hlsOf(s) && videosOf(s).length === 1 && script.includes('*://localhost/*'),
     `${hlsOf(s)?.url} ${videosOf(s).length} video(s), scripts: ${script}`);
+  // A page of the site that waits in the back/forward cache when the user removes the site.
+  await b.navigate('hls.html', site + 'direct.html?back');
+  await b.activate('hls.html');
+  await sleep(4000);
+  const back = Number(await b.inExt(`chrome.tabs.query({ url: '*://localhost/*' }).then((t) => t.find((x) => x.url.endsWith('?back')).id)`));
+  s = await tabState(b, back);
+  check('IT-PRV-003 control: the page for the back/forward cache reports its videos', videosOf(s).length > 0, JSON.stringify(s));
+  await b.inPage('hls.html', `addEventListener('pageshow', (e) => { globalThis.b2tvBack = e.persisted; }), true`);
+  await b.inPage('hls.html', `location.href = ${JSON.stringify(base + 'live.html?away')}, true`);
+  await sleep(2000);
   o = await b.page('options.html');
   const rows = () => o.evaluate(`[...document.querySelectorAll('#sites [role=listitem]')].map((r) => r.firstChild.textContent).join(' ')`);
   check('IT-PRV-003 the settings page lists the allowed site', (await rows()).split(' ').includes('localhost'), await rows());
@@ -1059,10 +1079,37 @@ async function siteCheck(b) {
   check('IT-PRV-003 Remove: the browser took the grant back and the list has no such site', (await has()) === false && !(await rows()).split(' ').includes('localhost'), await rows());
   check('IT-PRV-003 Remove: the state of the tab of the site goes', s === undefined, JSON.stringify(s));
   check('IT-PRV-003 Remove: no content script is registered for the site', !(await scripts()).includes('localhost'), await scripts());
+  await b.activate('hls.html');
+  await b.inPage('hls.html', 'history.back(), true');
+  // More than one loop of the video (4 s): each loop makes the content script report.
+  await sleep(6000);
+  const page = await b.inPage('hls.html', `JSON.stringify([location.hostname, globalThis.b2tvBack, document.querySelector('video').paused])`);
+  // Vivaldi 8.3 loads the page again in this test: only Firefox shows the case.
+  if (browser === 'firefox') check('IT-PRV-003 Remove control: "Back" shows the page from the back/forward cache, and its video plays', page === '["localhost",true,false]', page);
+  else console.log(`INFO ${browser} "Back" to the removed site: [host, from the back/forward cache, paused] ${page}`);
+  s = await tabState(b, back);
+  check('IT-PRV-003 Remove: a page from the back/forward cache cannot report its videos',
+    videosOf(s).length === 0 && !hlsOf(s) && !JSON.stringify(s ?? {}).includes('localhost'), JSON.stringify(s));
+  await b.navigate('hls.html', base + 'hls.html');
   await b.inExt(`chrome.tabs.reload(${id}).then(() => true)`);
   await sleep(5000);
   s = await tabState(b, id);
   check('IT-PRV-003 Remove: after a reload the site has no stream and no video', !hlsOf(s) && videosOf(s).length === 0, JSON.stringify(s));
+}
+
+// ---- A toolbar click on a site with no host permission (IT-PRV-002) ----
+
+async function toolbarCheck(b) {
+  // The site of siteCheck: its grant is gone.
+  const url = base.replace('127.0.0.1', 'localhost') + 'direct.html?toolbar';
+  const id = Number(await b.inExt(`chrome.tabs.create({ url: ${JSON.stringify(url)}, active: true }).then((t) => t.id)`));
+  await sleep(3000);
+  const seen = () => b.inExt(`chrome.tabs.get(${id}).then((t) => String(t.url))`);
+  check('IT-PRV-002 control: with no click, the extension does not see the page', (await seen()) === 'undefined' && videosOf(await tabState(b, id)).length === 0, await seen());
+  await b.toolbar();
+  const s = await until(async () => ((x) => videosOf(x).length > 0 && x)(await tabState(b, id)));
+  check('IT-PRV-002 a toolbar click on a site with no host permission: the videos of the page', videosOf(s).length > 0 && s.url === url && (await seen()) === url, JSON.stringify(s));
+  await b.inExt(`chrome.tabs.remove(${id}).then(() => true)`);
 }
 
 // ---- A player frame of another site, with the stream from a third site (IT-DET-002 frames) ----
@@ -1599,6 +1646,8 @@ async function vivaldi() {
     activate: (p) => cdp.call('Target.activateTarget', { targetId: pages[p].targetId }),
     navigate: (p, url) => cdp.call('Page.navigate', { url }, pages[p].sessionId),
     screen,
+    // The key of the toolbar button in the test manifest (run.zsh). The browser gives activeTab as for a click.
+    toolbar: async () => xkey('ctrl+shift+u'),
     // A CDP right-click opens the real Vivaldi menu. XTEST keys: Up from no selection goes to the last item
     // ("Developer Tools"), then "Fullscreen", then "Cast video to". Right opens it on the first device.
     pointerTo: (p, x, y) => cdp.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }, pages[p].sessionId),
@@ -1642,6 +1691,7 @@ async function vivaldi() {
   await group('busyCheck', () => busyCheck(api, tabOf('direct.html')));
   await group('hostCheck', () => hostCheck(api, tabOf('direct.html')));
   await group('siteCheck', () => siteCheck(api));
+  await group('toolbarCheck', () => toolbarCheck(api));
   await group('storedCheck', () => storedCheck(api));
   // IT-PRV-030. Control: a fetch of a popup page to the test server is in the log.
   const probe = await api.popup(tabOf('direct.html'), null);
@@ -1748,6 +1798,15 @@ async function firefox() {
     activate: (p) => bidi.call('browsingContext.activate', { context: page(p) }),
     navigate: (p, url) => bidi.call('browsingContext.navigate', { context: page(p), url, wait: 'complete' }),
     screen,
+    // XTEST keys do not reach Firefox: the chrome scope runs the action of the toolbar button, as a click does.
+    toolbar: async () => {
+      const { contexts: top } = await bidi.call('browsingContext.getTree', { 'moz:scope': 'chrome' });
+      const r = await bidi.call('script.evaluate', { target: { context: top[0].context }, awaitPromise: false, expression: `(() => {
+        const { ExtensionParent } = ChromeUtils.importESModule('resource://gre/modules/ExtensionParent.sys.mjs');
+        const { extension } = WebExtensionPolicy.getByID('sjurygg2go@wireless-cable.github.io');
+        ExtensionParent.apiManager.global.browserActionFor(extension).triggerAction(window); return true; })()` });
+      if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    },
     // A BiDi right-click opens the real Firefox menu. XTEST keys do not reach it (no window manager gives the
     // focus), so the chrome scope sends the command of the device item, as a click does.
     pointerTo: (p, x, y) => bidi.call('input.performActions', { context: page(p), actions: [{ type: 'pointer', id: 'r', actions: [{ type: 'pointerMove', x, y }] }] }),
@@ -1826,6 +1885,7 @@ async function firefox() {
   await group('busyCheck', () => busyCheck(api, tabOf('direct.html')));
   await group('hostCheck', () => hostCheck(api, tabOf('direct.html')));
   await group('siteCheck', () => siteCheck(api));
+  await group('toolbarCheck', () => toolbarCheck(api));
   await group('storedCheck', () => storedCheck(api));
   bidi.close();
 }

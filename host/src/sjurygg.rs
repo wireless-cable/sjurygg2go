@@ -547,7 +547,7 @@ impl Daemon {
                         continue;
                     }
                     let error = if member.as_str() == "Error" {
-                        let e = msg.body().deserialize().ok().map(without_title);
+                        let e = msg.body().deserialize().ok().map(own_words);
                         if let (Some(n), Some(e)) = (session_number(session), &e) {
                             // ponytail: at most MAX_SESSIONS entries. More only when sjuryggd ends no session.
                             if errors.len() >= MAX_SESSIONS {
@@ -595,9 +595,10 @@ fn ended_error(reason: &str, last: Option<(String, Vec<String>)>) -> Refusal {
     match last {
         Some((code, args)) => Refusal::new(
             error_code(&code),
-            cut(match code.as_str() {
-                "KeyChanged" | "ConnectFailed" | "DeviceLost" | "FetchBlocked" => args.join(", "),
-                _ => code,
+            cut(if has_title(&code) {
+                code
+            } else {
+                args.join(", ")
             }),
         ),
         None => Refusal::new(
@@ -656,16 +657,45 @@ async fn ask_queue(device: &str, dirs: &[PathBuf]) -> Result<&'static str, Refus
     }
 }
 
-/// A `Session1.Error` with "an item" in place of the item title, its first argument. The web page chooses the title,
-/// and the extension shows the error as a text of sjurygg, in `session` and in `session.ended`. Only the codes that
-/// never have a title keep all arguments: an unknown code can have one.
-fn without_title((code, mut args): (String, Vec<String>)) -> (String, Vec<String>) {
-    if !matches!(
-        code.as_str(),
+/// True when the first argument of a `Session1.Error` can be the item title. The web page chooses the title. Only
+/// these four codes never have one: an unknown code can have one.
+fn has_title(code: &str) -> bool {
+    !matches!(
+        code,
         "KeyChanged" | "ConnectFailed" | "DeviceLost" | "FetchBlocked"
-    ) && let Some(title) = args.first_mut()
+    )
+}
+
+/// The longest reason of a receiver that the extension shows, in bytes.
+const MAX_REASON: usize = 120;
+
+/// True when a reason of a receiver has no address or link in it: it is short, and it has only ASCII letters, digits,
+/// spaces and `_-:,()'`. The error codes of receivers and the fixed texts of sjuryggd have this form.
+/// ponytail: a receiver can still write a short sentence. Upgrade: sjuryggd gives a code in place of the text.
+fn plain_reason(reason: &str) -> bool {
+    reason.len() <= MAX_REASON
+        && reason
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b" _-:,()'".contains(&b))
+}
+
+/// A `Session1.Error` without the text of others: "an item" in place of the item title, and no reason of a receiver
+/// that is not plain. The extension shows the error as a text of sjurygg, in `session` and in `session.ended`.
+fn own_words((code, mut args): (String, Vec<String>)) -> (String, Vec<String>) {
+    if has_title(&code)
+        && let Some(title) = args.first_mut()
     {
         *title = "an item".to_owned();
+    }
+    let reason = match code.as_str() {
+        "ItemFailed" | "ItemStopped" => args.get_mut(1),
+        "ConnectFailed" | "DeviceLost" => args.first_mut(),
+        _ => None,
+    };
+    if let Some(reason) = reason
+        && !plain_reason(reason)
+    {
+        *reason = "no reason given".to_owned();
     }
     (code, args)
 }

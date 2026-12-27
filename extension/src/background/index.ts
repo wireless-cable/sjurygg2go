@@ -176,10 +176,13 @@ chrome.runtime.onConnect.addListener((port) => {
   const senderOrigin = origin(port.sender?.url);
   // The background gets the events in the order of the browser: the new page first, then the ports of its frames.
   const page = pages.get(tabId) ?? 0;
+  // A report that waits for the browser must not bring back the state of a frame that went away.
+  let closed = false;
   port.onMessage.addListener(async (m: { type?: string; url?: unknown; videos?: unknown; hosts?: unknown; playlists?: unknown; id?: unknown }) => {
     if (m?.type === 'videos' && Array.isArray(m.videos)) {
       // Boundary C2 (L6): the frame URL must have the origin that the browser gives for the sender.
       if (origin(str(m.url)) !== senderOrigin) return console.warn('sjurygg2go: frame URL of another origin');
+      if (!(await mayReport(tabId, senderOrigin)) || closed) return;
       const frame = cleanFrame(m.url, m.videos, m.hosts, sourceHost(senderOrigin));
       // REQ-DET-002: the playlists of the resource list, only from a frame of an allowed site. activeTab alone is no
       // grant (REQ-PRV-002).
@@ -203,6 +206,7 @@ chrome.runtime.onConnect.addListener((port) => {
     }
   });
   port.onDisconnect.addListener(() => {
+    closed = true;
     if (frameId === 0) {
       // The page went away. A navigation that the browser showed in the last 2 s already reset the tab, and
       // the new page can have streams by now: keep them. Else (a site without access) forget all.
@@ -269,6 +273,23 @@ async function siteAllowed(tabId: number): Promise<boolean> {
   try {
     const pattern = sitePattern((await chrome.tabs.get(tabId)).url ?? '');
     return pattern !== null && (await chrome.permissions.contains({ origins: [pattern] }));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * True when a frame can report its videos now: its site has a host permission, or it belongs to a page that the
+ * extension can see. The browser gives the URL of a tab only with a host permission or with activeTab. A page from the
+ * back/forward cache did not get the `stop` message, so its content script still runs after the user removed the site.
+ * A frame with no site of its own (sandbox, srcdoc) counts as the page.
+ */
+async function mayReport(tabId: number, frameOrigin: string): Promise<boolean> {
+  try {
+    const pattern = sitePattern(frameOrigin);
+    if (pattern && (await chrome.permissions.contains({ origins: [pattern] }))) return true;
+    const { url } = await chrome.tabs.get(tabId);
+    return url !== undefined && (!pattern || origin(url) === frameOrigin);
   } catch {
     return false;
   }

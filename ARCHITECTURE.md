@@ -71,7 +71,7 @@ flowchart LR
 
 ```
 sjurygg2go/
-  package.json              esbuild, typescript, web-ext (dev only)
+  package.json              esbuild, typescript, addons-linter (dev only)
   tsconfig.json
   extension/
     src/
@@ -313,6 +313,8 @@ Answers:
 - The `error` of a `session` message is a `Session1.Error` of `sjuryggd`. Its `detail` is the user text of
   `sjurygg_dbus::error_text`. It never contains the title of an item, because the page chooses the title (C1). The host
   puts "an item" in place of the title when it receives the signal, so the `error` of `session.ended` has no title too.
+  In `ItemFailed`, `ItemStopped`, `ConnectFailed` and `DeviceLost`, the receiver can write the reason. The host shows it only when it has at most
+  120 characters and no address or link in it (`plain_reason`), else "no reason given".
 
 Limits and checks (REQ-HST-003):
 
@@ -321,7 +323,7 @@ Limits and checks (REQ-HST-003):
 | Message to the host | At most 2 MiB | `invalid_message` |
 | Message to the browser | At most 1 MiB (the browser limit, **Documented**) | none (the host does not send it) |
 | JSON | Unknown `type`, unknown field, missing field, wrong JSON type, a key two times in one object | `invalid_message` |
-| `url` | Parsed with the WHATWG rules (`url` crate). `http` or `https`, a host, a valid port, no user name or password, at most 8 KiB. No space, control character, bidirectional character or `\`. The host sends the normalised URL on. | `invalid_url` |
+| `url` | The form that the browser gives: `http` or `https`, a host, a valid port, no user name or password, at most 8 KiB. Only printable ASCII, and no `\`. The host refuses each other form and does not change the URL. sjuryggd parses the URL and checks it again. | `invalid_url` |
 | `headers` | Only the 4 names of REQ-PRV-020, without case, each one time. A value is at most 16 KiB and has no control character. | `invalid_header` |
 | `page_url` | At most 8 KiB, no control character. The scheme is not checked: a `file://` page can show an `http` video. | `invalid_message` |
 | `title` | At most 200 characters, no control character | `invalid_message` |
@@ -549,7 +551,7 @@ flowchart LR
 | C1 | The page fakes a video element, a `src` or a title to cast a URL of its choice, for example an address in the LAN. | A cast starts only on a user click in the popup or the menu. The popup shows the host name of the URL. The title is plain text with no control or format character, cut to 200 characters. The same rule applies to the title of the tab. A top page of another site does not change the title of a frame. A tab title that is a URL never goes to the popup or the host. sjuryggd checks each address on each hop. sjuryggd accepts a private (LAN) address only when the page is on the home network too (sjurygg REQ-WEB-020). Rule: the `page_url` host is a literal IP address that is private, and not an address of this PC. ([§5.3](#53-how-sjuryggd-handles-a-url)) |
 | C1 | The page chooses which hosts appear in "Allow these sites too" (REQ-PRV-003), so that the user grants a host of its choice. | The popup lists each host as plain text before the click. The browser prompt lists them again. The request has exactly the shown hosts, as `*://host/*`. After each change of the list, the button is off for 1.5 s, so the page cannot change the list under a click. Only http and https host names pass, never an IP address. A name has a dot, and its last label starts with a letter (`hostName` in `detect.ts`, UT-PRV-003). A name that resolves to a LAN or loopback address passes this rule (the tests use `*.localhost`). The grant gives access for the extension only. A cast to such an address still goes through the address check of sjuryggd. At most 10 hosts per frame report, and at most 3 hosts per click, so that the browser prompt shows each host. The user can remove the grant of such a host. Then the background stops the content script in the frames of that host and forgets these frames. |
 | C1 | The page reads data of the extension. | The content script runs in its isolated world. It never puts extension data into the page DOM. |
-| C2 | A content script of a hostile frame sends forged messages. | The background trusts only `sender.tab` and `sender.frameId` from the browser, never IDs in the message. It accepts only the message types of the content script. It keeps only the other hosts of a frame report that pass `hostName`, once each, at most 10, and not the host of the sender frame. |
+| C2 | A content script of a hostile frame sends forged messages. | The background trusts only `sender.tab` and `sender.frameId` from the browser, never IDs in the message. It accepts only the message types of the content script. It accepts a report when the site of the frame has a grant now (`mayReport`). With no such grant, the browser must show it the page (`activeTab`). The frame must also have the origin of the page, or no origin of its own. So a page from the back/forward cache cannot report after the user removed its site. It keeps only the other hosts of a frame report that pass `hostName`, once each, at most 10, and not the host of the sender frame. |
 | C2 | A hostile frame sends playlist URLs of its choice (REQ-DET-002, resource list). Examples: an address in the LAN, or many URLs that push out the other streams. | The background keeps only `http` and `https` URLs that `classify` gives as `hls` or `dash` (`cleanPlaylists`, UT-DET-002). Each URL has at most 4096 characters and passes once. At most 10 pass per frame report, and only from a frame of a site with a grant. Such a stream belongs to the sender frame only. Its headers are only the `Referer` (origin and `/`) and the `Origin` of that frame, never its path or query and never a cookie. A cast starts only on a user click, and the popup shows the host of the URL. sjuryggd applies its own URL and address rules ([§5.3](#53-how-sjuryggd-handles-a-url)). A page could already make the extension record streams of its choice through `webRequest`: the limit of 20 streams per tab is not new. |
 | C3 | Another extension or program talks to the host. | `allowed_origins` and `allowed_extensions` list only our IDs (REQ-HST-004). Input checks of REQ-HST-003. |
 | C3 | Cookies leak. | Only 4 header names. The extension keeps them in memory (`storage.session`) for at most 20 detected streams per tab. It sends them to the host only for the cast URL. The host keeps them in memory and passes them only in `CastUrl`. Never in a log (REQ-PRV-020, REQ-PRV-021). |

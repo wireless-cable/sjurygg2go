@@ -113,6 +113,9 @@ function rowsOf(state: TabState, now: chrome.tabs.Tab | undefined): Row[] {
   return rows;
 }
 
+/** One line of text that CSS cuts at the end. The tooltip shows it in full. */
+const cutLine = (text: string, cls = 'ellipsis') => h('span', { class: cls, title: text }, text);
+
 function panel(title: string, text: string, ...extra: Node[]) {
   return h('div', { class: 'panel' }, h('h2', {}, title), h('p', {}, text), ...extra);
 }
@@ -207,7 +210,7 @@ async function render(): Promise<void> {
   if (g !== gen) return;
   const rows = state ? rowsOf(state, now) : [];
   const more = moreBlock(hosts);
-  site.textContent = allowed || !host ? host : t('thisTabOnly', host);
+  site.textContent = site.title = allowed || !host ? host : t('thisTabOnly', host);
   const out: Node[] = [];
 
   if (justAllowed) {
@@ -255,7 +258,7 @@ async function render(): Promise<void> {
     if (r.video.live) thumb.append(h('span', { class: 'badge' }, t('liveBadge')));
     list.append(
       h('label', { class: `row video${castable(r) ? '' : ' off'}` }, input, thumb,
-        h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, r.video.title), h('span', { class: 'dim detail' }, detail(r)))),
+        h('span', { class: 'grow' }, cutLine(r.video.title), h('span', { class: 'dim detail' }, detail(r)))),
     );
   }
   out.push(list, ...more);
@@ -292,7 +295,7 @@ async function render(): Promise<void> {
       const proto = d.protocol === 'unknown' ? '' : t(d.protocol === 'fcast' ? 'protoFcast' : 'protoGooglecast');
       const detail = [proto, d.address].filter(Boolean).join(' · ');
       const b = h('button', { class: 'row device', type: 'button', disabled: !sel, 'data-focus': `device:${d.id}` },
-        TV(), h('span', { class: 'grow' }, h('span', { class: 'ellipsis' }, d.name),
+        TV(), h('span', { class: 'grow' }, cutLine(d.name),
           h('span', { class: 'dim' }, d.playing ? t('withPlaying', detail) : detail)));
       b.addEventListener('click', () => {
         if (!sel) return;
@@ -450,8 +453,8 @@ function castCard(first: SessionState): { card: HTMLElement; update: (s: Session
     s = next;
     // U2: never the raw device ID. The name of the list, else the last known name, else "a device".
     const device = hostS.devices.find((d) => d.id === s.device)?.name ?? hostS.names[s.device] ?? t('aDevice');
-    to.textContent = t('castingTo', device);
-    title.textContent = s.item;
+    to.textContent = to.title = t('castingTo', device);
+    title.textContent = title.title = s.item;
     // REQ-UI-002: a live stream with no DVR window has only Stop. ponytail: the DVR seek and "Go to live" wait for
     // the sjurygg DvrWindow property (ARCHITECTURE.md §5.2); today the host sends dvr_window 0.
     const noSeek = s.live && !s.dvr_window;
@@ -514,7 +517,7 @@ function renderCasts(): void {
       h('div', { class: 'section up-next-head' }, h('span', { id: 'up-next-head' }, t('upNext')), h('span', { class: 'dim' }, String(s.up_next.length))),
       h('div', { class: 'card up-next', role: 'list', 'aria-labelledby': 'up-next-head' },
         ...s.up_next.map((title, i) => h('div', { class: 'row', role: 'listitem' },
-          h('span', { class: 'dim place' }, String(s.place + i + 1)), h('span', { class: 'ellipsis title' }, title)))),
+          h('span', { class: 'dim place' }, String(s.place + i + 1)), cutLine(title, 'ellipsis title')))),
     );
   }
   upNext.hidden = !s?.up_next.length;
@@ -551,7 +554,7 @@ async function start(): Promise<void> {
     }
   })();
   if (!(await chrome.runtime.sendMessage({ type: 'tabAllowed', tabId: tab.id }))) {
-    site.textContent = '';
+    site.textContent = site.title = '';
     const open = button(t('openSettings'), () => void chrome.runtime.openOptionsPage(), 'btn primary');
     main.replaceChildren(panel(t('privateTitle'), t('privateText'), h('div', {}, open), h('p', { class: 'dim' }, t('privateNote'))));
     return;

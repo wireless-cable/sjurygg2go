@@ -74,6 +74,7 @@ input[type="radio"]:focus-visible, .switch:focus-visible { outline-offset: 2px; 
 .panel { display: flex; flex-direction: column; gap: 10px; padding: 8px 2px; }
 .panel h2 { font-size: 15px; margin: 0; }
 .panel p { margin: 0; }
+.panel h2, .panel p, .status { overflow-wrap: anywhere; }
 .status { font-size: 12px; color: var(--dim); min-height: 1em; }
 
 /* First-run and settings pages */

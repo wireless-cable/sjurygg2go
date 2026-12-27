@@ -197,7 +197,7 @@ impl Request {
         }
     }
 
-    /// The checks that serde cannot do. Puts the normalised URL and header names in place.
+    /// The checks that serde cannot do. Puts the header names in lower case.
     fn check(&mut self) -> Result<(), Refusal> {
         match self {
             Request::Hello {
@@ -218,7 +218,7 @@ impl Request {
                 ..
             } => {
                 short("device", device)?;
-                url.0 = check_url(&url.0)?;
+                check_url(&url.0)?;
                 // page_url is metadata: a file:// page can show an http video. So only the length and the characters.
                 if page_url.0.len() > MAX_URL || page_url.0.chars().any(char::is_control) {
                     return Err(invalid("page_url is too long or has a control character"));
@@ -338,40 +338,58 @@ pub fn control(action: Action, value: &Value) -> Result<Control, Refusal> {
     })
 }
 
-/// Bidirectional format characters: they make a URL look like another one (U+202E and others).
-fn is_bidi(c: char) -> bool {
-    matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-}
-
-/// Parses the URL with the WHATWG rules: `http` or `https`, a host, a valid port, no user part, at most 8 KiB.
-/// Refuses spaces, control and bidirectional characters, and `\`. Gives the normalised form, which is what goes on
-/// and into the log.
-pub fn check_url(url: &str) -> Result<String, Refusal> {
-    let bad = |detail: &str| Refusal::new("invalid_url", detail);
+/// Checks a URL in the form that the browser gives: `http://` or `https://` in lower case, only printable ASCII (a
+/// name in other letters is punycode there), a host, a valid port, no user part, no `\`, at most 8 KiB. Each other
+/// form is refused, not corrected. sjuryggd parses the URL and checks it again.
+pub fn check_url(url: &str) -> Result<(), Refusal> {
+    let bad = |detail: &str| Err(Refusal::new("invalid_url", detail));
     if url.len() > MAX_URL {
-        return Err(bad("URL is longer than 8 KiB"));
+        return bad("URL is longer than 8 KiB");
     }
-    if url
-        .chars()
-        .any(|c| c.is_whitespace() || c.is_control() || is_bidi(c) || c == '\\')
-    {
-        return Err(bad("URL has a space, a control character or a backslash"));
+    if !url.bytes().all(|b| b.is_ascii_graphic() && b != b'\\') {
+        return bad("URL has a backslash or a character that is not printable ASCII");
     }
-    let u = url::Url::parse(url).map_err(|_| bad("URL does not parse"))?;
-    if !matches!(u.scheme(), "http" | "https") {
-        return Err(bad("URL is not http or https"));
+    let Some(rest) = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+    else {
+        return bad("URL is not http or https");
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.contains('@') {
+        return bad("URL has a user name or a password");
     }
-    if u.host_str().is_none_or(str::is_empty) {
-        return Err(bad("URL has no host"));
+    // The colons of an IPv6 address are in brackets.
+    let (host, port) = match authority.rfind(':') {
+        Some(i) if !authority.ends_with(']') => (&authority[..i], Some(&authority[i + 1..])),
+        _ => (authority, None),
+    };
+    let host_ok = match host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        Some(v6) => v6.parse::<std::net::Ipv6Addr>().is_ok(),
+        None => {
+            // The browser writes each number form of an IPv4 address (2130706433, 0x7f.1) with 4 decimal parts.
+            let last = host
+                .trim_end_matches('.')
+                .rsplit('.')
+                .next()
+                .unwrap_or_default();
+            let number = match last.strip_prefix("0x") {
+                Some(hex) => hex.bytes().all(|b| b.is_ascii_hexdigit()),
+                None => last.bytes().all(|b| b.is_ascii_digit()),
+            };
+            host.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"-._".contains(&b))
+                && (!number || host.parse::<std::net::Ipv4Addr>().is_ok())
+        }
+    };
+    if !host_ok {
+        return bad("URL has no valid host");
     }
-    if !u.username().is_empty() || u.password().is_some() {
-        return Err(bad("URL has a user name or a password"));
+    // `parse` alone also takes "+80".
+    if port.is_some_and(|p| !p.bytes().all(|b| b.is_ascii_digit()) || p.parse::<u16>().is_err()) {
+        return bad("URL has no valid port");
     }
-    let out = String::from(u);
-    if out.len() > MAX_URL {
-        return Err(bad("URL is longer than 8 KiB"));
-    }
-    Ok(out)
+    Ok(())
 }
 
 fn check_start(start: Option<f64>) -> Result<(), Refusal> {
@@ -735,19 +753,54 @@ mod tests {
     }
 
     #[test]
-    fn urls_are_normalised() {
-        assert_eq!(
-            check_url("HTTPS://CDN.Example:443/a/../v.m3u8?x=1"),
-            Ok("https://cdn.example/v.m3u8?x=1".into())
-        );
-        assert_eq!(
-            check_url("https://\u{430}pple.com/v"),
-            Ok("https://xn--pple-43d.com/v".into())
-        );
-        assert_eq!(
-            check_url("http://[::1]:8080/v"),
-            Ok("http://[::1]:8080/v".into())
-        );
+    fn urls_in_the_form_of_the_browser() {
+        for url in [
+            "https://cdn.example/v.m3u8?x=1&y=a|b#t",
+            "https://a",
+            "http://a?x=@:y",
+            "https://xn--pple-43d.com:8443/a@b:c/v%20w.mp4",
+            "http://192.0.2.1:80/v",
+            "https://4.cdn-1.example.:8443/v",
+            "https://0x7z.example/v",
+            "http://[::1]:8080/v",
+            "http://[2001:db8::1]/v",
+        ] {
+            assert_eq!(check_url(url), Ok(()), "{url}");
+        }
+        for url in [
+            "HTTPS://cdn.example/v",
+            "https://CDN.example/v",
+            "http://2130706433/v",
+            "http://0x7f.1/v",
+            "http://127.1/v",
+            "http://1.2.3.4./v",
+            "http://a.0x/v",
+            "http://./v",
+            "https:/a/v",
+            "https:///v",
+            "https://?v",
+            "https://:80/v",
+            "https://a:/v",
+            "https://a:+80/v",
+            "https://a:65536/v",
+            "https://a:b/v",
+            "https://a:1:2/v",
+            "https://u@a/v",
+            "https://a%2fb/v",
+            "https://a[::1]/v",
+            "http://::1/v",
+            "http://[::1]x/v",
+            "http://[::1]:/v",
+            "http://[]/v",
+            "http://[fe80::1%25eth0]/v",
+            "https://\u{430}pple.com/v",
+            "https://a/\u{e4}",
+            "https://a/\\b",
+            "https://a/b\tc",
+        ] {
+            let code = check_url(url).err().map(|e| e.code);
+            assert_eq!(code, Some("invalid_url"), "{url}");
+        }
     }
 
     #[test]
@@ -768,7 +821,7 @@ mod tests {
             Request::Hello { .. }
         ));
         let r = ok(&cast(
-            "HTTPS://cdn.example/v.m3u8?token=1",
+            "https://cdn.example/v.m3u8?token=1",
             r#"{"Cookie":"a=1","REFERER":"https://p/","Origin":"https://p","User-Agent":"UA"}"#,
         ));
         let Request::CastUrl { headers, .. } = r else {

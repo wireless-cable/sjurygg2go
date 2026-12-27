@@ -586,6 +586,35 @@ async fn it_hst_end_to_end() -> R {
         let text = r["error"]["detail"].as_str().unwrap_or("evil");
         assert!(!text.contains("evil"), "{error}: {r}");
     }
+    // A receiver writes the reason: an address or a long text in it does not reach the extension.
+    let long = "a".repeat(121);
+    for (reason, shown) in [
+        (
+            "the device could not load the media: detailed error code 104",
+            "the device could not load the media: detailed error code 104",
+        ),
+        ("cannot get http://192.0.2.1/t/x", "no reason given"),
+        ("update at evil.example", "no reason given"),
+        (&long, "no reason given"),
+    ] {
+        FakeSession::error(iface.signal_emitter(), "ItemStopped", vec!["t", reason]).await?;
+        let r = host.next_of("session").await?;
+        assert_eq!(
+            r["error"]["detail"],
+            format!("cast:abc stopped an item ({shown}). sjurygg continues with the next item.")
+        );
+    }
+    FakeSession::error(
+        iface.signal_emitter(),
+        "DeviceLost",
+        vec!["see http://evil.example"],
+    )
+    .await?;
+    let r = host.next_of("session").await?;
+    assert_eq!(
+        r["error"]["detail"],
+        "Connection to cast:abc lost after 3 tries (no reason given). Make sure that the TV is on, then cast again."
+    );
     FakeSession::error(iface.signal_emitter(), "DeviceLost", vec!["timeout"]).await?;
     let r = host.next_of("session").await?;
     assert_eq!(
