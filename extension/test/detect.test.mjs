@@ -243,16 +243,18 @@ test('limits: URL length, frames per tab, videos per frame', () => {
   assert.equal(putFrame(frames, 3, { url: 'x', videos: [], hosts: [] })[3].url, 'x', 'a known frame still updates');
 });
 
-test('L1: at most MAX_VIDEOS videos per tab, and no frame report larger than MAX_FRAME_BYTES', () => {
+test('L1: at most MAX_VIDEOS videos for the top frame and for the other frames, and no frame report larger than MAX_FRAME_BYTES', () => {
   const vids = (n) => Array.from({ length: n }, (_, i) => cleanVideo({ id: i }));
   let frames = {};
   for (let i = 0; i < MAX_FRAMES; i++) frames = putFrame(frames, i, { url: '', videos: vids(MAX_VIDEOS), hosts: [] });
   const total = (f) => Object.values(f).reduce((n, x) => n + x.videos.length, 0);
-  assert.equal(total(frames), MAX_VIDEOS);
+  assert.equal(frames[0].videos.length, MAX_VIDEOS);
+  assert.equal(total(frames), 2 * MAX_VIDEOS);
   // A frame that reports again keeps its own room.
   assert.equal(putFrame(frames, 0, { url: '', videos: vids(MAX_VIDEOS), hosts: [] })[0].videos.length, MAX_VIDEOS);
-  frames = putFrame({}, 0, { url: '', videos: vids(30), hosts: [] });
-  assert.equal(putFrame(frames, 1, { url: '', videos: vids(30), hosts: [] })[1].videos.length, MAX_VIDEOS - 30);
+  frames = putFrame({}, 1, { url: '', videos: vids(30), hosts: [] });
+  frames = putFrame(frames, 2, { url: '', videos: vids(30), hosts: [] });
+  assert.deepEqual([frames[1].videos.length, frames[2].videos.length], [25, 25], 'two frames of one site: equal parts');
   // Large titles: about 50 x 200 characters of 3 bytes in UTF-8 is more than 64 KiB.
   const big = { url: '', videos: vids(MAX_VIDEOS).map((v) => ({ ...v, title: '電'.repeat(200), src: 'https://a/' + 'x'.repeat(1000) })), hosts: [] };
   assert.ok(new TextEncoder().encode(JSON.stringify(big)).length > MAX_FRAME_BYTES);
@@ -399,4 +401,101 @@ test('L4: the default selection prefers the top frame; cleanVideo clamps the siz
   // A video that plays comes before a paused video of the top frame.
   assert.equal(defaultSelection([row(0, 640, true), row(3, 320)]), '3:320');
   assert.equal(defaultSelection([row(0, 640, false, 'drm')]), null);
+});
+
+test('UT-DET-003: a stream belongs to the document that requested it, not only to its frame ID', () => {
+  const frame = (doc) => ({ url: 'https://good.example/', videos: [], hosts: [], ...doc });
+  const source = (stream, doc) => sourceOf(video(), 7, frame(doc), [{ ...st('https://c.example/v.m3u8', 100, 7), ...stream }], false).kind;
+  const good = 'https://good.example';
+  assert.equal(source({ docId: 'A', origin: good }, { docId: 'A', origin: good }), 'hls', 'control: the same document');
+  assert.equal(source({ docId: 'A', origin: good }, { docId: 'B', origin: good }), 'none', 'the page before in the same frame');
+  // No documentId (Firefox before 153): the origin decides.
+  assert.equal(source({ origin: 'https://evil.example' }, { origin: good }), 'none');
+  assert.equal(source({ origin: good }, { origin: good }), 'hls');
+  // A sandboxed frame has no origin of its own, and a request of a worker can have no documentId: no refusal.
+  assert.equal(source({ origin: good }, { origin: 'null' }), 'hls');
+  assert.equal(source({ origin: good }, { docId: 'B', origin: good }), 'hls');
+  assert.equal(source({}, { docId: 'B', origin: good }), 'hls');
+});
+
+test('addStream: the same URL in two frames, and in the next document of a frame', () => {
+  const url = 'https://c.example/v.m3u8';
+  const a = { ...st(url, 1, 3), docId: 'A' };
+  const other = { ...st(url, 2, 4), docId: 'X' };
+  assert.deepEqual(addStream([a], other), [a, other], 'a frame that knows the URL of another frame does not take its stream');
+  const b = { ...st(url, 5, 3), docId: 'B' };
+  assert.deepEqual(addStream([a, other], b), [b, other], 'one entry for each frame, also after many reloads');
+  assert.deepEqual(addStream([b], a), [b], 'a late entry of the old document does not come back');
+  // A direct src takes the request of its own frame first: the Referer is of that frame.
+  assert.equal(matchStream(video({ src: url }), 4, [a, other]), other);
+  assert.equal(matchStream(video({ src: url }), 9, [a, other]), a);
+});
+
+test('a frame of one site cannot take the videos, the frames or the streams of another frame', () => {
+  const vids = (n) => Array.from({ length: n }, (_, i) => cleanVideo({ id: i }));
+  const ad = (i, n) => [i, { url: `https://a${i}.ad.example/`, origin: `https://a${i}.ad.example`, videos: vids(n), hosts: [] }];
+  const player = { url: 'https://player.example/', origin: 'https://player.example', videos: vids(2), hosts: [] };
+  const top = { url: 'https://page.example/', origin: 'https://page.example', videos: vids(1), hosts: [] };
+  // One frame with all the videos, and many frames with one video each. They report first.
+  for (const ads of [[ad(1, MAX_VIDEOS)], Array.from({ length: 80 }, (_, i) => ad(i + 1, 1))]) {
+    let frames = {};
+    for (const [id, f] of ads) frames = putFrame(frames, id, f);
+    frames = putFrame(putFrame(frames, 900, player), 0, top);
+    assert.equal(frames[0].videos.length, 1, 'the top frame');
+    assert.equal(frames[900].videos.length, 2, 'the player frame');
+    assert.ok(Object.keys(frames).length <= MAX_FRAMES);
+    // The ads report again: nothing changes for the others.
+    for (const [id, f] of ads) frames = putFrame(frames, id, f);
+    assert.deepEqual([frames[0].videos.length, frames[900].videos.length], [1, 2]);
+  }
+  const of = (url, time, frameId, origin) => ({ ...st(url, time, frameId), origin });
+  let list = [];
+  for (let i = 0; i < 15; i++) list = addStream(list, of(`https://c.example/top${i}.m3u8`, i, 0, 'https://page.example'));
+  list = addStream(list, of('https://c.example/master.m3u8', 20, 900, 'https://player.example'));
+  list = addStream(list, of('https://c.example/media.m3u8', 21, 900, 'https://player.example'));
+  // 100 playlists, each one from its own frame on its own host of the ad site.
+  for (let i = 0; i < 100; i++) list = addStream(list, of(`https://x.example/${i}.m3u8`, 30 + i, i + 1, `https://a${i}.ad.example`));
+  assert.equal(list.filter((s) => s.frameId === 0).length, 15);
+  assert.equal(matchStream(video(), 900, list)?.url, 'https://c.example/master.m3u8');
+  assert.equal(list.length, 15 + MAX_STREAMS);
+});
+
+test('addStream: a stream with no origin of its own counts for the site of its frame', () => {
+  const frame = (url, origin) => ({ url, origin, videos: [], hosts: [] });
+  const frames = { 900: frame('https://player.example/embed', 'null') };
+  for (let i = 1; i <= 100; i++) frames[i] = frame('', `https://a${i}.ad.example`);
+  // Chromium gives the initiator "null" for the requests of a sandboxed frame.
+  const sandboxed = (url, time, frameId) => ({ ...st(url, time, frameId), origin: 'null' });
+  let list = addStream([], sandboxed('https://c.example/master.m3u8', 1, 900), frames);
+  for (let i = 1; i <= 100; i++) list = addStream(list, sandboxed(`https://x.example/${i}.m3u8`, 30 + i, i), frames);
+  assert.equal(matchStream(video(), 900, list)?.url, 'https://c.example/master.m3u8');
+  assert.equal(list.length, MAX_STREAMS);
+});
+
+test('UT-PRV-020: a header value longer than the limit of the host is not kept', () => {
+  const max = 16 * 1024;
+  assert.deepEqual(filterHeaders([{ name: 'Cookie', value: 'c'.repeat(max) }]), { Cookie: 'c'.repeat(max) });
+  assert.deepEqual(filterHeaders([{ name: 'Cookie', value: 'c'.repeat(max + 1) }, { name: 'Referer', value: 'https://p.example/' }]), { Referer: 'https://p.example/' });
+  assert.deepEqual(filterHeaders([{ name: 'Cookie', value: '電'.repeat(max / 2) }]), {}, 'bytes, not characters');
+});
+
+test('an http video of an https page is cast as https, as the browser requests it', () => {
+  const url = (src, page, streams = [], origin) => sourceOf(video({ src }), 0, { url: page, origin, videos: [], hosts: [] }, streams, false).url;
+  const film = 'http://cdn.example/film.mp4?token=1';
+  const tls = 'https://cdn.example/film.mp4?token=1';
+  assert.equal(url(film, 'https://p.example/'), tls);
+  assert.equal(url(film, '', [], 'https://p.example'), tls, 'a page URL that is too long: its origin counts');
+  assert.equal(url('http://cdn.example:8080/f.mp4', 'https://p.example/'), 'https://cdn.example:8080/f.mp4');
+  // The browser keeps http for an IP address and in an http page.
+  assert.equal(url('http://192.168.1.5/f.mp4', 'https://p.example/'), 'http://192.168.1.5/f.mp4');
+  assert.equal(url('http://[fd00::5]/f.mp4', 'https://p.example/'), 'http://[fd00::5]/f.mp4');
+  // Loopback names are trusted: the browser does not upgrade them.
+  for (const h of ['localhost:8080', 'tv.localhost', 'localhost.', '127.0.0.1', '127.8.9.1']) assert.equal(url(`http://${h}/f.mp4`, 'https://p.example/'), `http://${h}/f.mp4`);
+  assert.equal(url('http://notlocalhost/f.mp4', 'https://p.example/'), 'https://notlocalhost/f.mp4');
+  assert.equal(url(film, 'http://p.example/'), film);
+  // The request that webRequest saw wins, with its headers: HSTS on an http page, and http that the user allowed.
+  const seen = (u) => [{ ...st(u, 1), headers: { Cookie: 'k=v' } }];
+  assert.equal(url(film, 'http://p.example/', seen(tls)), tls);
+  assert.equal(url(film, 'https://p.example/', seen(film)), film);
+  assert.deepEqual(sourceOf(video({ src: film }), 0, { url: 'https://p.example/', videos: [], hosts: [] }, seen(tls), false).headers, { Cookie: 'k=v' });
 });

@@ -486,6 +486,9 @@
   "errNoVideo": {
     "message": "sjurygg2go cannot cast this video."
   },
+  "errListChanged": {
+    "message": "The list changed. Check the video and the device, then click again."
+  },
   "errConnectFailed": {
     "message": "sjurygg cannot connect to the TV. Make sure that the TV is on, then cast again."
   },

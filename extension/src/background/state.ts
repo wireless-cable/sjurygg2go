@@ -18,6 +18,27 @@ const key = (tabId: number) => `tab:${tabId}`;
 const empty = (): TabState => ({ url: null, frames: {}, streams: [] });
 const queue = new Map<number, Promise<unknown>>();
 
+/**
+ * Writes to storage.session. The quota (10 MB) is for all tabs together: when it is full, the largest tab state goes,
+ * so some large tabs cannot stop the detection and the casts of all other tabs.
+ */
+export async function setSession(items: Record<string, unknown>): Promise<void> {
+  for (;;) {
+    try {
+      return await chrome.storage.session.set(items);
+    } catch (e) {
+      // Chromium: "Session storage quota bytes exceeded.", Firefox: "QuotaExceededError: …". No other error is a full storage.
+      if (!/quota/i.test(String(e))) throw e;
+      const size = ([, v]: [string, unknown]) => JSON.stringify(v).length;
+      const tabs = Object.entries(await chrome.storage.session.get()).filter(([k]) => k.startsWith('tab:') && !(k in items));
+      const largest = tabs.sort((a, b) => size(b) - size(a))[0];
+      if (!largest) throw e;
+      console.warn('sjurygg2go: storage.session is full, removed', largest[0]);
+      await chrome.storage.session.remove(largest[0]);
+    }
+  }
+}
+
 export async function getTab(tabId: number): Promise<TabState> {
   const k = key(tabId);
   return ((await chrome.storage.session.get(k))[k] as TabState | undefined) ?? empty();
@@ -27,7 +48,7 @@ export async function getTab(tabId: number): Promise<TabState> {
 export function updateTab(tabId: number, fn: (s: TabState) => TabState | void): Promise<unknown> {
   const run = (queue.get(tabId) ?? Promise.resolve()).then(async () => {
     const s = await getTab(tabId);
-    await chrome.storage.session.set({ [key(tabId)]: fn(s) ?? s });
+    await setSession({ [key(tabId)]: fn(s) ?? s });
   });
   const done = run.catch((e) => console.warn('sjurygg2go: state', String(e)));
   queue.set(tabId, done);

@@ -3,13 +3,14 @@
 // change (storage.onChanged).
 import { NO_HOST_STATE, connOf, putSession, type Device, type HostMessage, type HostState, type Request } from '../shared/proto.ts';
 import { onHostMessage, request } from './native.ts';
+import { setSession } from './state.ts';
 
 let state: HostState = NO_HOST_STATE;
 const changed = new Set<(s: HostState) => void>();
 
 function set(next: Partial<HostState>): void {
   state = { ...state, ...next };
-  void chrome.storage.session.set({ host: state }).catch((e) => console.warn('sjurygg2go: host state', String(e)));
+  void setSession({ host: state }).catch((e) => console.warn('sjurygg2go: host state', String(e)));
   for (const fn of changed) fn(state);
 }
 

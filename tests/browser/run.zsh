@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Browser tests: Vivaldi, Chrome and Firefox with new, empty profiles on Xvfb (REQ-TST-001, REQ-TST-010).
-# Usage: tests/browser/run.zsh [vivaldi] [chrome] [firefox]     (no argument: vivaldi firefox).
+# Usage: tests/browser/run.zsh [vivaldi] [chrome] [firefox]     (no argument: all three).
 # chrome needs /opt/google/chrome/chrome. Without it, the script prints SKIP and runs the other browsers. B2TV_MODES: see "Modes" below.
 # Needs: Xvfb, ffmpeg, libXtst (xkey.py), python3 with PyGObject, dbus-daemon, node, /opt/vivaldi/vivaldi,
 # /opt/firefox/firefox-bin with the de and zh-TW language packs (distribution/extensions),
@@ -19,7 +19,7 @@ run=$scratch/run
 # The script deletes $run. Refuse any scratch folder that is not a folder in a folder .../<name>-audit/.
 [[ $scratch == */[a-z0-9]*-audit/[a-z0-9]* && $scratch != */*-audit/*/* ]] || { print -u2 "B2TV_SCRATCH must be a folder in a folder <name>-audit/: $scratch"; return 2 }
 browsers=("$@")
-(( $#browsers )) || browsers=(vivaldi firefox)
+(( $#browsers )) || browsers=(vivaldi chrome firefox)
 if (( ${browsers[(I)chrome]} )) && [[ ! -x /opt/google/chrome/chrome ]]; then
   print 'SKIP chrome: /opt/google/chrome/chrome is missing'
   browsers=(${browsers:#chrome})
@@ -27,6 +27,15 @@ if (( ${browsers[(I)chrome]} )) && [[ ! -x /opt/google/chrome/chrome ]]; then
 fi
 pids=()
 
+# Waits until the browser opens its debug port (60 s at most, for a busy PC), then 5 s for the first pages.
+wait_port() {
+  local i
+  for i in {1..120}; do
+    python3 -I -c 'import socket, sys; socket.create_connection(("127.0.0.1", int(sys.argv[1])), 1).close()' $1 2>/dev/null && break
+    sleep 0.5
+  done
+  sleep 5
+}
 free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])' }
 
 # A PID and all its child processes. Only processes that this script started, never a name pattern.
@@ -133,7 +142,7 @@ cat '$home/dialog-out' 2>/dev/null
 exit \$(cat '$home/dialog-code' 2>/dev/null || echo 0)" > $home/bin/sjurygg-gtk
   chmod 755 $home/bin/sjurygg-gtk
   # The real install command, with HOME in the run folder (REQ-HST-002).
-  HOME=$home $run/bin/sjurygg2go-host install --browser $b || { result=1; continue }
+  env -u XDG_CONFIG_HOME HOME=$home $run/bin/sjurygg2go-host install --browser $b || { result=1; continue }
   manifest=$home/.mozilla/native-messaging-hosts/io.github.wireless_cable.sjurygg2go.json
   [[ $b == vivaldi ]] && manifest=$home/.config/vivaldi/NativeMessagingHosts/io.github.wireless_cable.sjurygg2go.json
   [[ $b == chrome ]] && manifest=$home/.config/google-chrome/NativeMessagingHosts/io.github.wireless_cable.sjurygg2go.json
@@ -158,15 +167,22 @@ exit \$(cat '$home/dialog-code' 2>/dev/null || echo 0)" > $home/bin/sjurygg-gtk
   [[ $mode == (main|private) ]] && exts+=,$run/other
   if [[ $b != firefox ]]; then
     # The profile is the default place under the test HOME: there the browser reads NativeMessagingHosts/.
-    # Chrome: the same flags and the same CDP driver as Vivaldi.
-    exe=/opt/vivaldi/vivaldi udd=$home/.config/vivaldi
-    [[ $b == chrome ]] && exe=/opt/google/chrome/chrome udd=$home/.config/google-chrome
+    # Chrome: the same CDP driver as Vivaldi. It ignores --load-extension, so the driver loads the extensions through
+    # CDP (B2TV_LOAD_EXT). It gives no debug port for its default profile folder, and it looks for the hosts in the
+    # profile folder: a link goes to the folder of the real install command.
+    exe=/opt/vivaldi/vivaldi udd=$home/.config/vivaldi load=(--load-extension=$exts)
+    if [[ $b == chrome ]]; then
+      exe=/opt/google/chrome/chrome udd=$home/chrome-profile load=(--enable-unsafe-extension-debugging)
+      mkdir -p $udd
+      ln -s $home/.config/google-chrome/NativeMessagingHosts $udd/NativeMessagingHosts
+      drive_env+=(B2TV_LOAD_EXT=$exts)
+    fi
     $quiet PATH=$home/bin:$PATH G_MESSAGES_DEBUG=all LANGUAGE=${lang/-/_} LANG=${lang/-/_}.UTF-8 HOME=$home $exe \
-      --user-data-dir=$udd --load-extension=$exts \
+      --user-data-dir=$udd $load \
       --no-first-run --no-default-browser-check --ozone-platform=x11 --mute-audio --password-store=basic \
       $autoplay --remote-debugging-port=$dbg about:blank > $run/$b-$mode.log 2>&1 &
     pids+=($!)
-    sleep 6
+    wait_port $dbg
     env $drive_env B2TV_BROWSER_PID=$pids[-1] node $here/drive.mjs $b $dbg $base $scratch/shots $run/ext-$b || result=1
   else
     profile=$run/$b-$mode-profile
@@ -183,7 +199,7 @@ exit \$(cat '$home/dialog-code' 2>/dev/null || echo 0)" > $home/bin/sjurygg-gtk
     $quiet PATH=$home/bin:$PATH G_MESSAGES_DEBUG=all HOME=$home XDG_CONFIG_HOME=$home/.config MOZ_ENABLE_WAYLAND=0 \
       MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 /opt/firefox/firefox-bin --no-remote --profile $profile --remote-debugging-port $dbg -remote-allow-system-access > $run/$b-$mode.log 2>&1 &
     pids+=($!)
-    sleep 6
+    wait_port $dbg
     env $drive_env B2TV_BROWSER_PID=$pids[-1] \
       B2TV_THEME=$([[ ${B2TV_FF_SCHEME:-1} == 0 ]] && print dark || print light) node $here/drive.mjs firefox $dbg $base $scratch/shots $run/ext-$b || result=1
   fi

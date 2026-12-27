@@ -77,7 +77,7 @@
     "message": "電視上會延遲數秒"
   },
   "captureLimitSeek": {
-    "message": "無法跳轉"
+    "message": "無法快轉或倒轉"
   },
   "captureLimitTab": {
     "message": "請保持此分頁開啟：關閉分頁會停止投放"
@@ -86,7 +86,7 @@
     "message": "編碼影片會使用 CPU"
   },
   "beforeClickText": {
-    "message": "頁面在您點擊 sjurygg2go 之前就載入了串流網址，所以 sjurygg2go 沒有看到。請允許 $ARG$，然後重新載入頁面。之後 sjurygg2go 會直接投放串流，可跳轉且沒有延遲。",
+    "message": "頁面在您點擊 sjurygg2go 之前就載入了串流網址，所以 sjurygg2go 沒有看到。請允許 $ARG$，然後重新載入頁面。之後 sjurygg2go 會直接投放串流，可快轉或倒轉，且沒有延遲。",
     "placeholders": {
       "arg": {
         "content": "$1"
@@ -102,10 +102,10 @@
     }
   },
   "captureOr": {
-    "message": "或立即以擷取分頁投放（限制：延遲、無法跳轉）。"
+    "message": "或立即以擷取分頁投放（限制：延遲、無法快轉或倒轉）。"
   },
   "allowForMenu": {
-    "message": "允許 $ARG$ 使用右鍵選單 ›",
+    "message": "允許 $ARG$ 以使用右鍵選單 ›",
     "placeholders": {
       "arg": {
         "content": "$1"
@@ -147,13 +147,13 @@
     "message": "開啟設定"
   },
   "privateNote": {
-    "message": "Firefox 還需要在擴充套件頁面（about:addons）開啟「在私密視窗中執行」。Vivaldi 需要開啟「允許在私密模式」（vivaldi://extensions）。Chrome 需要在 chrome://extensions 允許在無痕模式下執行。"
+    "message": "Firefox 還需要在擴充套件頁面（about:addons）允許「於隱私視窗中執行」。Vivaldi 需要開啟「在私密模式下允許」（vivaldi://extensions）。Chrome 需要開啟「允許在無痕模式中執行」（chrome://extensions）。"
   },
   "noVideoTitle": {
     "message": "此頁面上沒有影片"
   },
   "noVideoText": {
-    "message": "sjurygg2go 會尋找 <video> 元素和串流網址。此頁面目前沒有。請先在頁面中播放影片，然後再開啟此視窗。"
+    "message": "sjurygg2go 會尋找 <video> 元素和串流網址。此頁面目前沒有。請先在頁面中播放影片，然後再次開啟此彈出視窗。"
   },
   "searchAgain": {
     "message": "重新搜尋頁面"
@@ -168,7 +168,7 @@
     "message": "找不到裝置"
   },
   "noDeviceText": {
-    "message": "請確認電視已開啟並在同一個網路中。防火牆可能會阻擋探索（mDNS，連接埠 5353/udp）。"
+    "message": "請確認電視已開啟並在同一個網路中。防火牆可能會封鎖裝置探索（mDNS，連接埠 5353/udp）。"
   },
   "protoGooglecast": {
     "message": "Google Cast"
@@ -224,7 +224,7 @@
     "message": "彈出視窗和選單會立即在每個網站上運作，不需重新載入。sjurygg2go 可以讀取您開啟的每個頁面。在您投放之前，它不會傳送任何資料。"
   },
   "changeLater": {
-    "message": "之後可在「設定 › 網站存取」中變更。"
+    "message": "之後可在「設定 › 網站存取權」中變更。"
   },
   "allSitesDenied": {
     "message": "瀏覽器沒有允許存取所有網站。模式維持「僅限我允許的網站」。"
@@ -236,7 +236,7 @@
     "message": "從私密視窗投放"
   },
   "privateToggleText": {
-    "message": "預設為關閉。開啟後，sjurygg2go 會把投放影片的網站 Cookie 交給此電腦上的 sjuryggd，且僅限該影片。資料不會傳到其他電腦，投放結束後 sjuryggd 不會保留副本。"
+    "message": "預設為關閉。開啟後，sjurygg2go 會把所投放影片的網站 Cookie 交給此電腦上的 sjuryggd，且僅限該影片。資料不會傳到其他電腦，投放結束後 sjuryggd 不會保留副本。"
   },
   "privateBrowserNote": {
     "message": "瀏覽器也必須允許擴充套件在私密視窗中執行（Firefox：about:addons。Vivaldi：vivaldi://extensions。Chrome：chrome://extensions）。"
@@ -275,10 +275,10 @@
     "message": "sjurygg2go 設定"
   },
   "siteAccess": {
-    "message": "網站存取"
+    "message": "網站存取權"
   },
   "perSiteHint": {
-    "message": "點擊工具列：立即存取此分頁。右鍵選單：允許網站一次"
+    "message": "點擊工具列按鈕：立即存取此分頁。右鍵選單：允許網站一次"
   },
   "allSitesHint": {
     "message": "瀏覽器會詢問一次是否允許存取所有網站"
@@ -315,10 +315,10 @@
     "message": "一般視窗"
   },
   "normalHint": {
-    "message": "投放影片的網站 Cookie 只會傳給此電腦上的 sjuryggd。沒有開關"
+    "message": "所投放影片的網站 Cookie 只會傳給此電腦上的 sjuryggd。無法關閉"
   },
   "always": {
-    "message": "一律"
+    "message": "一律啟用"
   },
   "casting": {
     "message": "投放"
@@ -348,7 +348,7 @@
     "message": "允許以擷取分頁作為最後手段"
   },
   "allowCaptureHint": {
-    "message": "會延遲、無法跳轉、分頁須保持開啟、耗用 CPU"
+    "message": "會延遲、無法快轉或倒轉、分頁須保持開啟、耗用 CPU"
   },
   "connection": {
     "message": "連線"
@@ -357,7 +357,7 @@
     "message": "sjurygg 設定"
   },
   "sjuryggSettingsHint": {
-    "message": "裝置、轉檔、通知：由 sjuryggd 保存"
+    "message": "裝置、轉換、通知：由 sjuryggd 保存"
   },
   "open": {
     "message": "開啟"
@@ -381,7 +381,7 @@
     "message": "找不到 sjurygg2go 主機程式"
   },
   "hostMissingText": {
-    "message": "沒有瀏覽器主機程式，擴充功能就無法連到 sjurygg。請在 sjurygg2go 原始碼資料夾中建置主機程式，並為這個瀏覽器安裝："
+    "message": "沒有瀏覽器主機程式，擴充套件就無法連到 sjurygg。請在 sjurygg2go 原始碼資料夾中建置主機程式，並為這個瀏覽器安裝："
   },
   "hostMissingNote": {
     "message": "安裝會寫入 $ARG$。然後按「再試一次」。",
@@ -463,7 +463,7 @@
     }
   },
   "errNoYoutube": {
-    "message": "這部裝置無法播放 YouTube 影片。sjurygg 只能將 YouTube 影片投放到裝有 YouTube 應用程式的 Google Cast 裝置。"
+    "message": "這台裝置無法播放 YouTube 影片。sjurygg 只能將 YouTube 影片投放到裝有 YouTube 應用程式的 Google Cast 裝置。"
   },
   "errYoutubeUnavailable": {
     "message": "YouTube 拒絕了這次投放。YouTube 投放可能隨時失效，且不會事先通知。"
@@ -486,6 +486,9 @@
   "errNoVideo": {
     "message": "sjurygg2go 無法投放這部影片。"
   },
+  "errListChanged": {
+    "message": "清單已變更。請確認影片和裝置，然後再按一次。"
+  },
   "errConnectFailed": {
     "message": "sjurygg 無法連線到電視。請確認電視已開啟，然後再投放一次。"
   },
@@ -496,7 +499,7 @@
     "message": "sjurygg 無法為這台電視轉換這部影片。尚未安裝 ffmpeg。"
   },
   "errKeyChanged": {
-    "message": "電視有新的金鑰，sjurygg 不信任它。如果您重新安裝了電視 App，請執行：$CMD$，然後再投放一次。如果沒有，可能有其他裝置假冒這台電視：這時請不要執行這個指令。",
+    "message": "電視有新的金鑰，sjurygg 不信任它。如果您重新安裝了電視應用程式，請執行：$CMD$，然後再投放一次。如果沒有，可能有其他裝置假冒這台電視：這時請不要執行這個指令。",
     "placeholders": {
       "cmd": {
         "content": "$1"
@@ -567,7 +570,7 @@
     }
   },
   "allowedMoreText": {
-    "message": "請重新載入頁面，讓 sjurygg2go 找到這些網站框架中的影片。如果視窗之後又顯示另一個網站，也請允許它。"
+    "message": "請重新載入頁面，讓 sjurygg2go 找到這些網站框架中的影片。如果彈出視窗之後又顯示另一個網站，也請允許它。"
   },
   "castAnother": {
     "message": "投放此頁面的其他影片"

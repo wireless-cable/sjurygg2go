@@ -46,7 +46,7 @@ The screenshots show the popup in Vivaldi with the dark theme, with test pages a
 
 ### The popup with the videos and the devices
 
-![The popup lists one HLS video of the page and two devices](docs/images/popup-videos.png)
+![The popup lists one HLS video of the page and three devices](docs/images/popup-videos.png)
 
 ### A cast with the "Up next" queue
 
@@ -67,7 +67,7 @@ Designers and testers are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 | Kind | Requirement |
 |---|---|
 | System | Linux with a D-Bus session bus |
-| Browsers | Vivaldi, Google Chrome (one Chromium build, Manifest V3) or Firefox. Flatpak and Snap browsers are not supported. The tests run in Vivaldi and Firefox. The extension was not tested in Chrome yet. |
+| Browsers | Vivaldi, Google Chrome (one Chromium build, Manifest V3) or Firefox. Flatpak and Snap browsers are not supported. The automatic tests run in all three browsers, with a simulated `sjuryggd`. No cast from Chrome to a real device was tested yet. |
 | Receivers | The receivers of sjurygg: Google Cast, FCast |
 | sjurygg | Installed into `~/.local` as its README tells you ([Install into ~/.local](https://github.com/wireless-cable/sjurygg-cast#install-into-local)). Without sjuryggd, the popup shows "sjurygg does not answer". Use sjuryggd 1.2.1 or later: it has security fixes for web videos and for the home network. It refuses a video from a web server on the same PC. |
 
@@ -85,10 +85,10 @@ zip file for each browser, the host for Linux x86_64, and `SHA256SUMS`.
 1. Download the files of the release into a folder that stays. The host files of the browsers hold the path of
    `sjurygg2go-host` in this folder. Only your user must be able to write this folder: the host starts
    `sjurygg-gtk` from its own folder first. Do not use a shared folder such as `/tmp`.
-2. Check and unpack the files. Replace `1.1.4` with the version of your release:
+2. Check and unpack the files. Replace `1.1.5` with the version of your release:
 
    ```sh
-   V=1.1.4
+   V=1.1.5
    sha256sum -c SHA256SUMS
    tar -xzf "sjurygg2go-host-${V}-x86_64-linux.tar.gz"
    unzip -q "sjurygg2go-${V}-chromium.zip" -d chromium

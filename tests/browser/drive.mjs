@@ -5,7 +5,7 @@
 //            toolbar click on a site with no host permission (IT-PRV-002), screenshots. The
 //            sources and the start position (IT-SRC-001, IT-SRC-010, IT-CST-001, IT-CST-003, IT-UI-003), the theme
 //            (IT-UI-050), another extension ID (IT-HST-004), the manifest warnings (IT-ARC-004), and the requests of
-//            the extension (IT-PRV-030, Vivaldi only), a YouTube cast and its errors (IT-S2T-003)
+//            the extension (IT-PRV-030, Vivaldi and Chrome), a YouTube cast and its errors (IT-S2T-003)
 //   private  private windows (IT-PRV-010)
 //   de zh-TW the popup and the pages in one language (IT-L10N-001): also the red errors errKeyChanged and
 //            errOldDaemon, the status castQueued and "Up next", screenshots
@@ -15,7 +15,7 @@
 //            The host permissions after the install and after "All sites" (IT-PRV-001)
 // Usage: node drive.mjs vivaldi|chrome|firefox <debug-port> <page-base-url> <shot-dir> <ext-dir>
 // run.zsh gives the fake sjuryggd and the host in the environment: B2TV_FAKE_PID, B2TV_CALLS, B2TV_MANIFEST,
-// B2TV_HOST_EXE, B2TV_BROWSER_PID, B2TV_OTHER_EXT (the test extension with another ID), and B2TV_MODE, B2TV_LANG,
+// B2TV_HOST_EXE, B2TV_BROWSER_PID, B2TV_OTHER_EXT (the test extension with another ID), B2TV_LOAD_EXT (Chrome: the extensions to load), and B2TV_MODE, B2TV_LANG,
 // DISPLAY (its Xvfb).
 // Vivaldi and Chrome: Chrome DevTools Protocol (the function vivaldi()). Firefox: WebDriver BiDi. Prints one line per check, exit code 1 on a failure.
 const [browser, port, base, shots, extDir] = process.argv.slice(2);
@@ -146,7 +146,7 @@ const deviceClick = (p, name) => p.evaluate(`(() => { const d = document.querySe
 const castCalls = () => calls().split('\n').filter((l) => l.startsWith('CastUrl ')).map((l) => JSON.parse(l.slice(8)));
 const ytCalls = () => calls().split('\n').filter((l) => l.startsWith('CastYouTube ')).map((l) => JSON.parse(l.slice(12)));
 /** Waits up to `ms` for `fn()` to be true. Gives the last value. */
-async function until(fn, ms = 4000) {
+async function until(fn, ms = 10000) {
   let v;
   for (let i = 0; i < ms / 200; i++) {
     v = await fn();
@@ -159,6 +159,74 @@ const VIDEO = (sel) => `(() => { const v = document.querySelector(${JSON.stringi
 const SEEKS = (sel) => `(globalThis.b2tvSeeks = [], document.querySelector(${JSON.stringify(sel)}).addEventListener('seeked', (e) => b2tvSeeks.push(e.target.currentTime)), true)`;
 const near = (seeks, x) => seeks.some((s) => Math.abs(s - x) < 0.3);
 const ENDED_CMD = (cmd) => writeFileSync(`${env.B2TV_CALLS}.cmd`, cmd);
+
+// IT-UI-001: the page changes the videos while the popup is open. The cast is always the source that the popup showed,
+// and a device click just after the page changed the source or moved the buttons only shows a note. The fake refuses
+// each cast, so no cast starts here.
+async function swapCheck(b, tabId) {
+  writeFileSync(`${env.B2TV_CALLS}.refuse`, '');
+  const note = en('errListChanged');
+  const p = await b.popup(tabId, null);
+  const STATUS = `document.getElementById('status').textContent`;
+  // Clicks the device as soon as the lists of the popup differ. Then a click 1 s later, with no change between.
+  const onChange = async (change) => {
+    const n = castCalls().length;
+    const first = p.evaluate(`new Promise((done) => { const text = () => [...document.querySelectorAll('.video')].map((x) => x.textContent).join('|'), old = text();
+      const end = setTimeout(() => done('no change'), 15000);
+      const o = new MutationObserver(() => { if (text() === old) return; o.disconnect(); clearTimeout(end);
+        [...document.querySelectorAll('.device')].find((d) => d.querySelector('.ellipsis').textContent === 'Test FCast').click(); done(${STATUS}); });
+      o.observe(document.getElementById('main'), { childList: true, subtree: true }); })`);
+    await b.inPage('direct.html', change);
+    const said = await first;
+    await sleep(1000);
+    const early = castCalls().length - n;
+    await deviceClick(p, 'Test FCast');
+    await until(() => castCalls().length > n + early);
+    return { said, early, later: castCalls().slice(n + early).map((c) => new URL(c.url).hostname).join() };
+  };
+  let r = await onChange(`(document.querySelector('video').src = '//localhost:' + location.port + '/media/a.mp4', true)`);
+  check('IT-UI-001 the page changes the host of the source: a device click at once casts nothing and shows a note', r.said === note && r.early === 0, JSON.stringify(r));
+  check('IT-UI-001 control: 1 s later the click casts the source that the popup shows', r.later === 'localhost', JSON.stringify(r));
+  r = await onChange(`(() => { const v = document.createElement('video'); v.id = 'extra'; v.title = 'Extra'; v.src = '/media/a.mp4'; v.width = 320; v.height = 180;
+    document.body.append(v); return true; })()`);
+  check('IT-UI-001 the page adds a video and the device buttons move: a device click at once casts nothing and shows a note', r.said === note && r.early === 0, JSON.stringify(r));
+  check('IT-UI-001 control: 1 s later the click casts', r.later === 'localhost', JSON.stringify(r));
+  // The same video and place, only other text: the click works at once.
+  r = await onChange(`(document.querySelector('video').title = 'Direct MP4 again', document.querySelector('video').pause(), true)`);
+  check('IT-UI-001 a new title moves nothing: a device click at once casts', r.said !== note && r.early === 1, JSON.stringify(r));
+  // The user selects another video. The note of the capture video goes away, so the device buttons move up.
+  await b.inPage('direct.html', `fetch('/media/a.mp4').then((r) => r.blob()).then((x) => { document.getElementById('extra').src = URL.createObjectURL(x); return true; })`);
+  const choose = (title) => `[...document.querySelectorAll('.video')].find((x) => x.querySelector('.ellipsis').textContent === ${JSON.stringify(title)}).querySelector('input').click()`;
+  const NOTE = `!!document.querySelector('.note.panel')`;
+  await until(async () => videosOf(await tabState(b, tabId)).some((v) => v.title === 'Extra' && !v.src));
+  await sleep(1000);
+  await p.evaluate(`(${choose('Extra')}, true)`);
+  check('IT-UI-001 control: the selected capture video has its note', (await until(() => p.evaluate(NOTE))) === true);
+  await sleep(1000);
+  const n0 = castCalls().length;
+  const moved = await p.evaluate(`new Promise((done) => { const dev = () => [...document.querySelectorAll('.device')].find((d) => d.querySelector('.ellipsis').textContent === 'Test FCast');
+    const top = () => Math.round(dev().getBoundingClientRect().top), old = top(), end = setTimeout(() => done('no change'), 15000);
+    const o = new MutationObserver(() => { if (${NOTE}) return; o.disconnect(); clearTimeout(end); const by = top() - old; dev().click(); done(JSON.stringify({ by, said: ${STATUS} })); });
+    o.observe(document.getElementById('main'), { childList: true, subtree: true });
+    ${choose('Direct MP4 again')}; })`);
+  await until(() => castCalls().length > n0);
+  check('IT-UI-001 the user selects another video and the device buttons move: a device click at once casts',
+    /"by":-\d/.test(moved) && !moved.includes(note) && castCalls().length === n0 + 1, `${moved}, casts ${castCalls().length - n0}`);
+  await sleep(1000);
+  // The busy-TV sheet hides the lists. The page changes the source behind it.
+  rmSync(`${env.B2TV_CALLS}.refuse`);
+  await deviceClick(p, 'Test TV');
+  check('IT-UI-020 control: the sheet for the busy TV is open', (await until(() => p.evaluate(`!!document.querySelector('.sheet')`))) === true);
+  await b.inPage('direct.html', `(document.querySelector('video').src = '/media/a.mp4', true)`);
+  await until(async () => videosOf(await tabState(b, tabId)).filter((v) => /Direct MP4/.test(v.title)).every((v) => v.src?.includes('127.0.0.1')));
+  const n = castCalls().length;
+  await p.evaluate(`[...document.querySelectorAll('.sheet .buttons button')].at(-1).click(), true`);
+  const refused = await until(() => p.evaluate(`${MENU_ERROR} === ${JSON.stringify(note)}`));
+  check('IT-UI-020 the page changes the host of the source behind the busy-TV sheet: Send casts nothing, and the popup says why',
+    refused === true && castCalls().length === n, `${await p.evaluate(MENU_ERROR)}, casts ${castCalls().length - n}`);
+  await b.inPage('direct.html', `(() => { const v = document.querySelector('video'); v.title = 'Direct MP4'; document.getElementById('extra').remove(); return v.play().then(() => true); })()`);
+  await sleep(1000);
+}
 
 // A popup cast of the HLS page to the free device (IT-S2T-001, REQ-PRV-020), the pause of the tab video
 // (IT-CST-002), Stop in the popup and a stop from the TV (Ended) with both "When the cast stops" settings
@@ -258,6 +326,8 @@ async function castCheck(b, tabId) {
   await p.evaluate(`(() => { const s = document.querySelector('.cast .seek'); s.value = '1'; s.dispatchEvent(new Event('change')); return true; })()`);
   await until(() => /^Seek 1(\.0)?$/m.test(calls()));
   await b.inPage('hls.html', 'globalThis.b2tvSeeks = [], true');
+  // The page tab in front: the browser pauses a video without sound in a hidden tab, and that hides a wrong play().
+  await b.activate('hls.html');
   ENDED_CMD('ended stopped');
   signal('SIGWINCH');
   after = await until(async () => {
@@ -297,12 +367,13 @@ async function connFailCheck(b, hlsTab, directTab) {
     const x = JSON.parse(await p.evaluate(ERROR));
     return x[0] && x;
   });
-  await p.shot(`${browser}-cast-keychanged`);
   check('IT-S2T-006 KeyChanged after the start: the red error line with the remove-device command, no status text',
     !!said && said[0] === KEY && said[1] === '', JSON.stringify(said));
   await sleep(1000);
   const v = await video('hls.html');
   check('IT-CST-020 a cast that never played: the tab video plays on at its own position, no seek', !v.paused && v.seeks.length === 0 && v.t > t0, JSON.stringify(v));
+  // After the check: the screenshot hides the tab, and Chrome pauses a video without sound in a hidden tab.
+  await p.shot(`${browser}-cast-keychanged`);
   await b.inPage('hls.html', `(() => { const v = document.querySelector('video'); v.loop = true; return v.play().then(() => true); })()`);
   // The same from the context menu: the badge "!" and the text in the title, then once in the popup.
   await b.activate('direct.html');
@@ -514,10 +585,27 @@ async function hostCheck(b, tabId) {
   await keyCheck(b, tabId);
 
   // The menu is for the active tab: the page, not the popup tab.
+  p = await b.popup(tabId, null);
   await b.activate('direct.html');
   await sleep(1000);
   const before = await menuHas(b, 'dev:fake:tv3');
+  // The popup is open. The new device goes below the others, so a click at once on a device above it casts.
+  writeFileSync(`${env.B2TV_CALLS}.refuse`, '');
+  await p.evaluate(`(() => { const d = document.querySelector('details.more'); if (d) d.open = true; return true; })()`);
+  await sleep(1000);
+  const casts = castCalls().length;
+  const appended = p.evaluate(`new Promise((done) => { const dev = (name) => [...document.querySelectorAll('.device')].find((d) => d.querySelector('.ellipsis').textContent === name);
+    const top = () => Math.round(dev('Test FCast').getBoundingClientRect().top), old = top(), end = setTimeout(() => done('no change'), 15000);
+    const o = new MutationObserver(() => { if (!dev('Kitchen TV')) return; o.disconnect(); clearTimeout(end); dev('Test FCast').click();
+      done(JSON.stringify({ old, now: top(), below: dev('Kitchen TV').getBoundingClientRect().top > top(), said: document.getElementById('status').textContent })); });
+    o.observe(document.getElementById('main'), { childList: true, subtree: true }); })`);
   signal('SIGUSR1');
+  const add = await appended;
+  const a = add.startsWith('{') ? JSON.parse(add) : {};
+  await until(() => castCalls().length > casts);
+  check('IT-UI-001 a new device below the others: a device click at once on a device that did not move casts',
+    a.old > 0 && a.now === a.old && a.below && a.said !== en('errListChanged') && castCalls().length === casts + 1, `${add}, casts ${castCalls().length - casts}`);
+  rmSync(`${env.B2TV_CALLS}.refuse`);
   await sleep(1500);
   check('IT-UI-010 a DevicesChanged push adds the new device to the menu', !before && (await menuHas(b, 'dev:fake:tv3')) === true, `before: ${before}`);
   const opts = await b.options();
@@ -629,6 +717,8 @@ async function hintCheck(b) {
   await b.inPage('drm.html', `(() => { const v = document.createElement('video'); v.id = 'plain'; v.src = '/media/a.mp4'; v.muted = true;
     v.width = 640; v.height = 360; v.style = 'position: fixed; left: 0; top: 0; z-index: 9'; document.body.append(v); return true; })()`);
   await sleep(2500);
+  // First away from the video: the pointer of the test screen can be where the new video appears.
+  await b.pointerTo('drm.html', 100, 600);
   await b.pointerTo('drm.html', 10, 10);
   await b.pointerTo('drm.html', 100, 100);
   await sleep(1500);
@@ -655,6 +745,46 @@ async function navCheck(b, tabId) {
   await sleep(3000);
   const after = await streams();
   check('IT-DET-002 a new page forgets the HLS stream of the old page', !after.some((u) => u.endsWith('/media/v.m3u8')), after.join(' '));
+  await documentCheck(b, tabId);
+}
+
+// IT-DET-003: a stream belongs to the document that requested it. A document that goes away can still send requests
+// and reports until the next one is there (a slow page: 1.5 s). The next document has a video with no stream URL.
+async function documentCheck(b, tabId) {
+  const state = () => tabState(b, tabId);
+  const rows = async () => JSON.parse(await (await b.popup(tabId, null)).evaluate(ROWS));
+  const has = async (x) => (await state()).streams.some((s) => s.url.endsWith(x));
+  await b.activate('hls.html');
+  await b.navigate('hls.html', base + 'direct.html?before');
+  await sleep(3000);
+  await b.activate('hls.html');
+  await b.inPage('hls.html', `(setTimeout(() => fetch('/media/v.m3u8?late'), 700), setTimeout(() => {
+    const f = document.createElement('iframe'); f.src = '/frame.html'; f.width = 640; f.height = 360; document.body.append(f); }, 700),
+    location.href = '/bare.html?slow', true)`);
+  await sleep(7000);
+  let s = await state();
+  let r = await rows();
+  check('IT-DET-003 control: the old page requested a playlist after the navigation started', s?.url?.endsWith('/bare.html?slow') && (await has('?late')), JSON.stringify(s));
+  check('IT-DET-003 a playlist that the old page requested late is not the source of the video of the new page', r.length > 0 && !r.some((x) => /HLS/.test(x)), r.join(' | '));
+  check('IT-DET-001 the videos of the old page and its frames are gone', videosOf(s).length === 1 && videosOf(s)[0].title === 'No playlist', videosOf(s).map((v) => v.title).join());
+  // A frame that goes to another page, in the same tab and with the same frame ID.
+  await b.activate('hls.html');
+  await b.inPage('hls.html', `(() => { const f = document.createElement('iframe'); f.id = 'f'; f.src = '/hls.html'; f.width = 640; f.height = 360; document.body.append(f); return true; })()`);
+  await sleep(5000);
+  r = await rows();
+  check('IT-DET-003 control: the video of a frame has the HLS stream of the frame', r.filter((x) => /HLS/.test(x)).length === 1, r.join(' | '));
+  await b.activate('hls.html');
+  await b.inPage('hls.html', `document.getElementById('f').src = '/bare.html', true`);
+  await sleep(5000);
+  r = await rows();
+  s = await state();
+  check('IT-DET-003 the next page of the frame does not get the stream of the page before', r.length === 2 && videosOf(s).every((v) => v.title === 'No playlist') && !r.some((x) => /HLS/.test(x)), r.join(' | '));
+  // The same page again: the same playlist URL is now a stream of the new document.
+  await b.activate('hls.html');
+  await b.inPage('hls.html', `document.getElementById('f').src = '/hls.html?again', true`);
+  await sleep(5000);
+  r = await rows();
+  check('IT-DET-003 a page that loads the same playlist again has its stream', r.filter((x) => /HLS/.test(x)).length === 1, r.join(' | '));
 }
 
 // The checks run in the popup page, opened in a tab with ?tab=<id> of the page tab.
@@ -1084,8 +1214,8 @@ async function siteCheck(b) {
   // More than one loop of the video (4 s): each loop makes the content script report.
   await sleep(6000);
   const page = await b.inPage('hls.html', `JSON.stringify([location.hostname, globalThis.b2tvBack, document.querySelector('video').paused])`);
-  // Vivaldi 8.3 loads the page again in this test: only Firefox shows the case.
-  if (browser === 'firefox') check('IT-PRV-003 Remove control: "Back" shows the page from the back/forward cache, and its video plays', page === '["localhost",true,false]', page);
+  // Vivaldi 8.3 loads the page again in this test: only Chrome and Firefox show the case.
+  if (browser !== 'vivaldi') check('IT-PRV-003 Remove control: "Back" shows the page from the back/forward cache, and its video plays', page === '["localhost",true,false]', page);
   else console.log(`INFO ${browser} "Back" to the removed site: [host, from the back/forward cache, paused] ${page}`);
   s = await tabState(b, back);
   check('IT-PRV-003 Remove: a page from the back/forward cache cannot report its videos',
@@ -1307,13 +1437,22 @@ async function framesCheck(b) {
     }
     await b.inExt(`chrome.tabs.remove(${g}).then(() => true)`);
   }
+  // A frame with a URL over the limit of the tab state (4096 characters): the state holds no URL, and its host must
+  // go like each other host. In the front tab, so that the video plays and the content script reports.
+  await b.inExt(`chrome.tabs.update(${id}, { active: true }).then(() => true)`);
+  const long = await b.inExt(`chrome.scripting.executeScript({ target: { tabId: ${id}, allFrames: true }, func: () =>
+    location.hostname === 'b.localhost' && (history.replaceState(null, '', '?' + 'x'.repeat(5000)), document.querySelector('video').play(), true) }).then((r) => r.some((x) => x.result === true))`);
+  await sleep(6000);
+  const longState = Object.values((await tabState(b, id))?.frames ?? {});
+  check('IT-PRV-003 allow more control: the frame with the long URL reports its video', long === true && longState.some((f) => f.url === '' && f.videos.length === 1), JSON.stringify(longState));
   // The grant of the frame site goes, so the check below shows what "All sites" gives.
   await b.inExt(`chrome.permissions.remove({ origins: ['*://b.localhost/*'] })`);
   // The video of the frame loops every 4 s and reports again: wait for more than one loop.
   await sleep(6000);
-  const left = Object.values((await tabState(b, id))?.frames ?? {}).map((f) => f.url);
+  const rest = await tabState(b, id);
+  const left = Object.values(rest?.frames ?? {}).map((f) => f.url);
   check('IT-PRV-003 allow more: a removed host loses its frames in the tab state, and its content script stops (L5)',
-    left.length > 0 && !left.some((u) => u.includes('//b.localhost:')), left.join(' '));
+    left.length > 0 && !left.some((u) => u === '' || u.includes('//b.localhost:')) && !videosOf(rest).length && !rest.streams.length, JSON.stringify(rest));
   // "All sites" on the settings page (REQ-PRV-001): the real switch, and the browser asks.
   o = await b.page('options.html');
   await o.click('[data-setting="siteAccess"][value="allSites"]');
@@ -1471,6 +1610,8 @@ async function l10nCheck(b) {
   await first.shot(`${browser}-${lang}-queued`);
   await first.evaluate(`document.getElementById('status').scrollIntoView(), true`);
   await first.shot(`${browser}-${lang}-queued-status`);
+  const gap = await first.evaluate(`document.querySelector('.more[open] .hint:not(:empty)').getBoundingClientRect().top - document.getElementById('devices-head').getBoundingClientRect().bottom`);
+  check(`IT-UI-050 ${lang} the hint of the folded lists is below its heading`, gap >= 0, `${gap} px`);
   check(`IT-L10N-001 ${lang} the status castQueued and the card head upNext`, queued && head === loc('upNext'), `${queued} | ${head}`);
   check(`IT-L10N-001 control: the browser language is ${lang}`, (await b.inExt(`chrome.i18n.getUILanguage()`)) === lang, await b.inExt(`chrome.i18n.getUILanguage()`));
   const pages = [['popup', () => b.popup(id, `${browser}-${lang}-popup`)], ['first-run page', () => b.page('welcome.html', `${browser}-${lang}-welcome`)],
@@ -1521,6 +1662,8 @@ async function vivaldi() {
     }
     return { sw: targetInfos.find(isSw), targetInfos };
   };
+  // Chrome loads an unpacked extension only through CDP (run.zsh).
+  for (const path of env.B2TV_LOAD_EXT?.split(',') ?? []) await cdp.call('Extensions.loadUnpacked', { path });
   let { sw, targetInfos } = await findSw();
   check('extension service worker runs', !!sw, sw?.url);
   if (!sw) return;
@@ -1549,6 +1692,8 @@ async function vivaldi() {
     evaluate: (expr) => evaluate(t.sessionId, expr),
     scheme: (theme) => cdp.call('Emulation.setEmulatedMedia', { features: theme ? [{ name: 'prefers-color-scheme', value: theme }] : [] }, t.sessionId),
     shot: async (name) => {
+      // Chrome draws no hidden tab: a screenshot of it gets no answer.
+      if (browser === 'chrome') await cdp.call('Page.bringToFront', {}, t.sessionId);
       for (const theme of ['light', 'dark']) {
         await cdp.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] }, t.sessionId);
         await sleep(200);
@@ -1656,8 +1801,8 @@ async function vivaldi() {
         return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()`));
       for (const type of ['mousePressed', 'mouseReleased']) await cdp.call('Input.dispatchMouseEvent', { type, x, y, button: 'right', clickCount: 1 }, pages[p].sessionId);
       await sleep(1500);
-      // The first item is the added device.
-      xkey('Up', 'Up', 'Up', 'Right', 'Down', ...(device === 'Test FCast' ? ['Down'] : []), 'Return');
+      // Chrome has no "Fullscreen" there: one Up less. The first item is the added device.
+      xkey('Up', 'Up', ...(browser === 'vivaldi' ? ['Up'] : []), 'Right', 'Down', ...(device === 'Test FCast' ? ['Down'] : []), 'Return');
     },
   });
   await menuCheck(api);
@@ -1683,6 +1828,7 @@ async function vivaldi() {
   await group('themeCheck', () => themeCheck(api, tabOf('direct.html')));
   await group('hintCheck', () => hintCheck(api));
   await group('menuErrorCheck', () => menuErrorCheck(api, tabOf('direct.html')));
+  await group('swapCheck', () => swapCheck(api, tabOf('direct.html')));
   await group('castCheck', () => castCheck(api, tabOf('hls.html')));
   await group('connFailCheck', () => connFailCheck(api, tabOf('hls.html'), tabOf('direct.html')));
   await group('sourceCheck', () => sourceCheck(api));
@@ -1877,6 +2023,7 @@ async function firefox() {
   await group('themeCheck', () => themeCheck(api, tabOf('direct.html')));
   await group('hintCheck', () => hintCheck(api));
   await group('menuErrorCheck', () => menuErrorCheck(api, tabOf('direct.html')));
+  await group('swapCheck', () => swapCheck(api, tabOf('direct.html')));
   await group('castCheck', () => castCheck(api, tabOf('hls.html')));
   await group('connFailCheck', () => connFailCheck(api, tabOf('hls.html'), tabOf('direct.html')));
   await group('sourceCheck', () => sourceCheck(api));

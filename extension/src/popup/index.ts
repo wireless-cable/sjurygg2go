@@ -1,6 +1,6 @@
 // Popup: the videos and the devices of the active tab (REQ-UI-001, mockups 1, 5, 6, 10). It holds no state of its
 // own: it reads the tab state from storage.session and sends user actions to the background.
-import { castable, defaultSelection, formatTime, MAX_ASK, sourceHost, sourceOf, withTitle, type Row, type Source } from '../shared/detect.ts';
+import { castable, defaultSelection, formatTime, MAX_ASK, sourceHost, sourceKey, sourceOf, withTitle, type Row, type Source } from '../shared/detect.ts';
 import type { TabState } from '../background/state.ts';
 import { NO_HOST_STATE, errorMessage, type Action, type Device, type HostState, type SessionState } from '../shared/proto.ts';
 import type { CastLink } from '../background/index.ts';
@@ -27,6 +27,14 @@ let allowedMore: string[] = [];
 let moreKey = '';
 let moreSince = 0;
 const MORE_WAIT = 1500;
+/** A page can move the device buttons under the pointer, or change the source just before a click. After such a change,
+ * a device click only shows a note, for DEVICE_WAIT ms. */
+let deviceSince = 0;
+const DEVICE_WAIT = 500;
+/** The selected video and its source on screen. */
+let shownVideo = '';
+/** The user selected another video: the next redraw can move the device buttons, and that is no change by the page. */
+let userChose = false;
 /** The number of the newest render. An older render that ends later draws nothing. */
 let gen = 0;
 let selected: string | null = null;
@@ -208,6 +216,8 @@ async function render(): Promise<void> {
   const hosts = await moreHosts(state);
   const now = await chrome.tabs.get(tab.id!).catch(() => undefined);
   if (g !== gen) return;
+  const chose = userChose;
+  userChose = false;
   const rows = state ? rowsOf(state, now) : [];
   const more = moreBlock(hosts);
   site.textContent = site.title = allowed || !host ? host : t('thisTabOnly', host);
@@ -242,6 +252,9 @@ async function render(): Promise<void> {
   if (asking) return void showSheet(asking);
   if (!selected || !rows.some((r) => r.key === selected && castable(r))) selected = defaultSelection(rows);
   const sel = rows.find((r) => r.key === selected);
+  const video = sel ? videoKey(sel) : '';
+  if (shownVideo && video !== shownVideo) deviceSince = Date.now();
+  shownVideo = video;
 
   // REQ-CST-020: the last Stop played the tab video muted, because the browser refused play() with sound.
   if (state?.muted) out.push(h('p', { class: 'note muted-note', role: 'status' }, t('mutedNote')));
@@ -252,6 +265,8 @@ async function render(): Promise<void> {
     input.checked = r.key === selected;
     input.addEventListener('change', () => {
       selected = r.key;
+      shownVideo = videoKey(r); // The user changed it, not the page.
+      userChose = true;
       void render();
     });
     const thumb = h('span', { class: 'thumb', 'aria-hidden': 'true' }, PLAY());
@@ -299,6 +314,7 @@ async function render(): Promise<void> {
           h('span', { class: 'dim' }, d.playing ? t('withPlaying', detail) : detail)));
       b.addEventListener('click', () => {
         if (!sel) return;
+        if (Date.now() - deviceSince < DEVICE_WAIT) return status(t('errListChanged'));
         status(t('castSending', d.name));
         void castTo(d, sel, 'ask');
       });
@@ -318,7 +334,22 @@ async function render(): Promise<void> {
     fold.append(...out);
     out.splice(0, out.length, fold);
   }
+  const before = devicePlaces();
   replaceKeepFocus(out);
+  if (!chose && devicesMoved(before, devicePlaces())) deviceSince = Date.now();
+}
+
+const videoKey = (r: Row) => `${r.key} ${sourceKey(r.source)}`;
+
+/** The place of each device button on screen. */
+const devicePlaces = () => new Map([...main.querySelectorAll<HTMLElement>('.device')].map((b) => [b.dataset.focus, b.getBoundingClientRect()]));
+/** True when a device button moved, or when a new one is where a device was. A new one below all others moves nothing. */
+function devicesMoved(before: Map<string | undefined, DOMRect>, now: Map<string | undefined, DOMRect>): boolean {
+  const end = Math.max(...[...before.values()].map((r) => r.bottom));
+  return [...now].some(([id, r]) => {
+    const was = before.get(id);
+    return was ? Math.round(was.top) !== Math.round(r.top) : r.top < end - 1;
+  });
 }
 
 /** Keeps the keyboard focus on the same control across a redraw. Each control has data-focus. A video loop redraws
@@ -334,7 +365,7 @@ async function castTo(d: Device, row: Row, mode: 'ask' | 'append' | 'replace', r
   status(t('castSending', d.name));
   showError('');
   const r: { code: string; detail: string; mode?: 'append' | 'replace' } = await chrome.runtime.sendMessage({
-    type: 'cast', tabId: tab.id, frameId: row.frameId, videoId: row.video.id, deviceId: d.id, mode, remember,
+    type: 'cast', tabId: tab.id, frameId: row.frameId, videoId: row.video.id, deviceId: d.id, mode, remember, shown: sourceKey(row.source),
   });
   if (r.code === 'ask_user') {
     status('');

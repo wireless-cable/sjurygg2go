@@ -20,11 +20,6 @@ const targets = {
   },
   firefox: {
     background: { scripts: ['background.js'] },
-    // Firefox only: one-tone icons that follow the theme. In theme_icons, "light" is the light icon for a dark theme.
-    action: {
-      ...base.action,
-      theme_icons: [16, 32].map((size) => ({ light: `icons/icon-${size}-light.png`, dark: `icons/icon-${size}-dark.png`, size })),
-    },
     // Firefox: `menus` gives menus.onShown and menus.refresh (ARCHITECTURE.md §3.3).
     permissions: [...base.permissions, 'menus'],
     browser_specific_settings: {

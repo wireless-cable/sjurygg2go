@@ -239,7 +239,7 @@ sjurygg2go needs these functions in sjurygg. sjurygg owns them. [ARCHITECTURE.md
 > uses the stream that the page loaded last before the video started.
 > **Acceptance:** A page with one video and one stream: the row shows the stream. The unit tests give the rule for two
 > streams.
-> **Tests:** UT-DET-003
+> **Tests:** UT-DET-003, IT-DET-003
 
 > **REQ-DET-004 (MUST)** — DRM.
 > **Requirement:** A video with media keys (`HTMLMediaElement.mediaKeys` not null) is marked DRM. It cannot be cast.
@@ -264,7 +264,8 @@ sjurygg2go needs these functions in sjurygg. sjurygg owns them. [ARCHITECTURE.md
 > **REQ-UI-001 (MUST)** — Popup: videos and devices.
 > **Requirement:** The popup lists the videos of the tab (REQ-DET-001) and the devices of `sjuryggd`. The popup selects
 > the largest video that plays. A click on a device casts the selected video to that device. Devices that the user
-> added in sjurygg come first and show their address.
+> added in sjurygg come first and show their address. The popup does not cast when the page changed the video source or
+> moved the device buttons in the last 0.5 s. It then shows a note.
 > **Acceptance:** Mockup 1. Two clicks from the toolbar start a cast.
 > **Tests:** IT-DET-001, IT-UI-001
 

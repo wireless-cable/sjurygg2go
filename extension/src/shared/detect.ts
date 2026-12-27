@@ -4,8 +4,29 @@ import { youtubeId } from './youtube.ts';
 
 export type Kind = 'hls' | 'dash' | 'file';
 
+/**
+ * The document that a stream or a frame report comes from, as the browser gives it. A frame ID is not enough: it stays
+ * the same when the frame goes to another page. `docId` is the documentId (Chrome 106, Firefox 153).
+ */
+export interface Doc {
+  docId?: string;
+  /** The origin of the document. '' or 'null': not known, or a document with no origin of its own (sandbox, srcdoc). */
+  origin?: string;
+}
+
+/**
+ * True when both can come from one document. With no documentId, the origin decides.
+ * ponytail: Firefox 142 to 152 cannot tell two documents of one origin, or a sandboxed one. Upgrade: drop this case
+ * when strict_min_version is 153.
+ */
+export function sameDoc(a: Doc, b: Doc): boolean {
+  if (a.docId && b.docId) return a.docId === b.docId;
+  const known = (d: Doc) => !!d.origin && d.origin !== 'null';
+  return !known(a) || !known(b) || a.origin === b.origin;
+}
+
 /** A request that webRequest saw in a tab. `time` is ms since the epoch (webRequest `timeStamp`). */
-export interface Stream {
+export interface Stream extends Doc {
   url: string;
   kind: Kind;
   frameId: number;
@@ -39,18 +60,20 @@ export interface Video {
   captureOk: boolean;
 }
 
-export interface Frame {
+export interface Frame extends Doc {
   url: string;
   videos: Video[];
   /** Host names of other sites that the frame plays video from (REQ-PRV-003, "Allow these sites too"). */
   hosts: string[];
 }
 
+/** Streams per tab: this many for the top frame, and this many for all other frames together. */
 export const MAX_STREAMS = 20;
 /** Longer URLs are dropped: a page must not fill storage.session with one URL. */
 export const MAX_URL = 4096;
 export const MAX_FRAMES = 50;
-/** Videos per tab, all frames together (L1: storage.session has a quota). */
+/** Videos per tab: this many for the top frame, and this many for all other frames together (L1: storage.session has
+ * a quota). */
 export const MAX_VIDEOS = 50;
 /** A frame report larger than this, as JSON in UTF-8, is dropped (L1). */
 export const MAX_FRAME_BYTES = 64 * 1024;
@@ -118,14 +141,41 @@ export function classify(href: string, contentType?: string | null): Kind | null
 }
 
 /**
- * Adds a stream to the list of a tab: one entry per URL (the first time stays), at most MAX_STREAMS, the newest.
- * A webRequest entry replaces a resource-list entry of the same URL: it has the headers of the real request.
+ * At most `max` items, the first ones, with an equal share for each site: the sites take turns. So the frames of one
+ * site cannot use up a limit that they share with the player of another site.
+ * ponytail: more than `max` sites with a grant can still do it. Upgrade: a limit that follows what the user selects.
  */
-export function addStream(list: Stream[], s: Stream): Stream[] {
+function fairShare<T>(items: T[], max: number, site: (x: T) => string): T[] {
+  if (items.length <= max) return items;
+  const count = new Map<string, number>();
+  const turn = new Map<T, number>();
+  for (const x of items) {
+    const n = count.get(site(x)) ?? 0;
+    turn.set(x, n);
+    count.set(site(x), n + 1);
+  }
+  const keep = new Set([...items].sort((a, b) => turn.get(a)! - turn.get(b)!).slice(0, max));
+  return items.filter((x) => keep.has(x));
+}
+
+/**
+ * Adds a stream to the list of a tab: one entry per URL and frame, the newest up to MAX_STREAMS. In one document the
+ * first time stays, and a webRequest entry replaces a resource-list entry: it has the headers of the real request. A
+ * new document in the frame that loads the same URL replaces the entry of the document before. `frames`: a stream with
+ * no origin (Chromium, a sandboxed frame) counts for the site of its frame.
+ */
+export function addStream(list: Stream[], s: Stream, frames: Record<string, Frame> = {}): Stream[] {
   if (s.url.length > MAX_URL) return list;
-  const i = list.findIndex((o) => o.url === s.url);
-  if (i < 0) return [...list, s].slice(-MAX_STREAMS);
-  return list[i]!.list && !s.list ? list.map((o, j) => (j === i ? s : o)) : list;
+  const old = list.find((o) => o.url === s.url && o.frameId === s.frameId);
+  if (!old) {
+    const all = [...list, s];
+    const site = (o: Stream) => siteOf(o.origin ?? '') || siteOf(frames[o.frameId]?.origin ?? '') || siteOf(frames[o.frameId]?.url ?? '');
+    const part = (top: boolean) => fairShare(all.filter((o) => (o.frameId === 0) === top).reverse(), MAX_STREAMS, site);
+    const keep = new Set([...part(true), ...part(false)]);
+    return all.filter((o) => keep.has(o));
+  }
+  const replace = sameDoc(old, s) ? old.list && !s.list : s.time > old.time;
+  return replace ? list.map((o) => (o === old ? s : o)) : list;
 }
 
 /**
@@ -197,7 +247,10 @@ export const AFTER_PLAY = 2000;
  * http(s) src (blob:, MSE).
  */
 export function matchStream(video: Video, frameId: number, streams: Stream[]): Stream | null {
-  if (video.src) return streams.find((s) => s.url === video.src) ?? null;
+  if (video.src) {
+    const same = streams.filter((s) => s.url === video.src);
+    return same.find((s) => s.frameId === frameId) ?? same[0] ?? null;
+  }
   const own = streams
     .filter((s) => s.kind !== 'file' && s.frameId === frameId)
     .filter((s) => video.playingAt === null || s.time <= video.playingAt + AFTER_PLAY)
@@ -223,6 +276,10 @@ export type Source =
   | { kind: 'drm' }
   | { kind: 'none' };
 
+/** What the popup shows of a source: its host, or the YouTube ID. A player can change the path of its playlist at any
+ * time, so the full URL does not count. */
+export const sourceKey = (s: Source): string => ('url' in s ? sourceHost(s.url) : s.kind === 'youtube' ? `youtube:${s.id}` : s.kind);
+
 export interface SourceInput {
   youtube: string | null;
   drm: boolean;
@@ -242,13 +299,33 @@ export function chooseSource(i: SourceInput): Source {
   return { kind: 'none' };
 }
 
-/** The source of one video of a frame, from the tab state. */
+/** An IP address as the host of a URL. */
+const isIp = (host: string) => /^\[|\.\d+$/.test(host);
+const isLocalhost = (host: string) => /(^|\.)localhost\.?$/.test(host);
+
+/**
+ * The URL that the browser requests for an http video of an https page: it changes http to https, except for an IP
+ * address or localhost (Mixed Content, "upgrade a mixed content request"). `currentSrc` keeps the http URL.
+ * ponytail: an http page with an HSTS video host stays http, unless webRequest saw the https request. No browser API
+ * tells it.
+ */
+function requestedUrl(src: string, frame: Frame): string {
+  const secure = (frame.url || frame.origin || '').startsWith('https:');
+  const host = sourceHost(src);
+  return secure && !isIp(host) && !isLocalhost(host) ? src.replace(/^http:/, 'https:') : src;
+}
+
+/** The source of one video of a frame, from the tab state. A stream of another document of the frame does not count. */
 export function sourceOf(video: Video, frameId: number, frame: Frame, streams: Stream[], allowCapture: boolean) {
+  const own = streams.filter((s) => s.frameId !== frameId || sameDoc(s, frame));
+  // The request that webRequest saw decides: http stays http when the browser sent it so.
+  const secured = video.src?.replace(/^http:/, 'https:') ?? null;
+  const seen = matchStream(video, frameId, own) ?? (secured === video.src ? null : matchStream({ ...video, src: secured }, frameId, own));
   return chooseSource({
     youtube: youtubeId(frame.url) ?? (video.src ? youtubeId(video.src) : null),
     drm: video.drm,
-    stream: matchStream(video, frameId, streams),
-    direct: video.src,
+    stream: seen,
+    direct: video.src && requestedUrl(video.src, frame),
     captureOk: video.captureOk,
     allowCapture,
   });
@@ -312,11 +389,12 @@ export function cleanVideo(v: Partial<Video>): Video {
 
 /**
  * The site of a URL: the last two labels of its host name, or the full IP address.
- * ponytail: two sites under a suffix such as co.uk count as one. Use it only for a display text. Upgrade: a suffix list.
+ * ponytail: two sites under a suffix such as co.uk count as one. Use it only for a display text or a share of a limit.
+ * Upgrade: a suffix list.
  */
 const siteOf = (url: string) => {
   const host = sourceHost(url).replace(/\.$/, '');
-  return /^\[|\.\d+$/.test(host) ? host : host.split('.').slice(-2).join('.');
+  return isIp(host) ? host : host.split('.').slice(-2).join('.');
 };
 
 /**
@@ -379,14 +457,20 @@ export function cleanFrame(url: unknown, videos: unknown[], hosts?: unknown, own
 }
 
 /**
- * Sets the frame of a tab. A new frame past MAX_FRAMES and a report larger than MAX_FRAME_BYTES are ignored. The frame
- * keeps only the videos that fit in MAX_VIDEOS for the tab, after the videos of the other frames (L1).
+ * Sets the frame of a tab. A report larger than MAX_FRAME_BYTES is ignored. The top frame always has its place and its
+ * own MAX_VIDEOS. The other frames share the rest of MAX_FRAMES and one more MAX_VIDEOS (L1, `fairShare`).
  */
 export function putFrame(frames: Record<string, Frame>, frameId: number, frame: Frame): Record<string, Frame> {
-  if (!(frameId in frames) && Object.keys(frames).length >= MAX_FRAMES) return frames;
   if (new TextEncoder().encode(JSON.stringify(frame)).length > MAX_FRAME_BYTES) return frames;
-  const others = Object.entries(frames).reduce((n, [id, f]) => (id === String(frameId) ? n : n + f.videos.length), 0);
-  return { ...frames, [frameId]: { ...frame, videos: frame.videos.slice(0, Math.max(0, MAX_VIDEOS - others)) } };
+  const own = String(frameId);
+  // The frame of this report is the last one: with equal shares, the frames before it keep theirs.
+  const all: [string, Frame][] = [...Object.entries(frames).filter(([id]) => id !== own), [own, { ...frame, videos: frame.videos.slice(0, MAX_VIDEOS) }]];
+  const site = (f: Frame) => siteOf(f.origin ?? f.url);
+  const subs = fairShare(all.filter(([id]) => id !== '0'), MAX_FRAMES - 1, ([, f]) => site(f));
+  // The first video of each frame, then the second one, and so on.
+  const videos = subs.flatMap(([, f]) => f.videos.map((video, i) => ({ f, video, i }))).sort((a, b) => a.i - b.i);
+  const keep = new Set(fairShare(videos, MAX_VIDEOS, (x) => site(x.f)).map((x) => x.video));
+  return Object.fromEntries([...all.filter(([id]) => id === '0'), ...subs.map(([id, f]): [string, Frame] => [id, { ...f, videos: f.videos.filter((v) => keep.has(v)) }])]);
 }
 
 /** The host name of a source URL for the popup row, in punycode form (an IDN cannot look like another host). */

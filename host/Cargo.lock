@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "async-trait"
-version = "0.1.94"
+version = "0.1.95"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "194a8d183835329f39147f88da0e3c5ef20ede9034be0354e340b6fdd8ec539a"
+checksum = "1e479a42d1e9018dfd6bc42c7c719078ec5a9f697a53520cbdf076569af6fcf9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -330,8 +330,8 @@ dependencies = [
 
 [[package]]
 name = "sjurygg-core"
-version = "1.2.1"
-source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.2.1#c2e2077c36680b443a38acb501371b4987d4f10c"
+version = "1.2.2"
+source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.2.2#23b78d149ed2e950e7a8c13ac08d5e7a1acc2e4a"
 dependencies = [
  "serde",
  "thiserror",
@@ -340,8 +340,8 @@ dependencies = [
 
 [[package]]
 name = "sjurygg-dbus"
-version = "1.2.1"
-source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.2.1#c2e2077c36680b443a38acb501371b4987d4f10c"
+version = "1.2.2"
+source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.2.2#23b78d149ed2e950e7a8c13ac08d5e7a1acc2e4a"
 dependencies = [
  "async-trait",
  "serde",
@@ -353,8 +353,8 @@ dependencies = [
 
 [[package]]
 name = "sjurygg-win"
-version = "1.2.1"
-source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.2.1#c2e2077c36680b443a38acb501371b4987d4f10c"
+version = "1.2.2"
+source = "git+https://github.com/wireless-cable/sjurygg-cast?tag=v1.2.2#23b78d149ed2e950e7a8c13ac08d5e7a1acc2e4a"
 dependencies = [
  "tokio",
  "windows-sys 0.61.2",
@@ -362,7 +362,7 @@ dependencies = [
 
 [[package]]
 name = "sjurygg2go-host"
-version = "1.1.4"
+version = "1.1.5"
 dependencies = [
  "futures-util",
  "serde",

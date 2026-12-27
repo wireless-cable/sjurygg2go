@@ -134,7 +134,7 @@ export function isHostMessage(x: unknown): x is HostMessage {
 const ERROR_KEYS: Record<string, string> = {
   unsupported: 'errUnsupported', no_host: 'hostMissingTitle', host_exited: 'hostExitedTitle', no_daemon: 'noDaemonTitle', unavailable: 'noDaemonTitle',
   no_session_bus: 'noBusTitle', unknown_device: 'errUnknownDevice', unknown_session: 'errUnknownSession', old_daemon: 'errOldDaemon', no_video: 'errNoVideo',
-  private: 'privateTitle', connect_failed: 'errConnectFailed', no_youtube: 'errNoYoutube', no_capture: 'errNoCapture',
+  private: 'privateTitle', connect_failed: 'errConnectFailed', no_youtube: 'errNoYoutube', no_capture: 'errNoCapture', source_changed: 'errListChanged',
   youtube_unavailable: 'errYoutubeUnavailable',
   // The page chooses the title of the item: these errors have a fixed text, never the detail (C1).
   item_failed: 'errItemFailed', item_stopped: 'errItemFailed', ffmpeg_missing: 'errFfmpegMissing',

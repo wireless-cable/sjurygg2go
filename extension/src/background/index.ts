@@ -1,13 +1,13 @@
 // Background: per-tab detection state, stream detection, context menu, content-script registration
 // (ARCHITECTURE.md §3.1 to §3.3).
-import { addStream, classify, cleanFrame, cleanPlaylists, logUrl, putFrame, sourceHost, sourceOf, withTitle } from '../shared/detect.ts';
+import { addStream, type Doc, classify, cleanFrame, cleanPlaylists, logUrl, putFrame, sourceHost, sourceKey, sourceOf, withTitle } from '../shared/detect.ts';
 import { filterHeaders } from '../shared/headers.ts';
 import { t } from '../i18n.ts';
-import { menus, onMenuShown, onRequestHeaders } from '../platform.ts';
+import { menus, onMenuShown, onRequestHeaders, requestDocument } from '../platform.ts';
 import { getSettings, sitePattern } from '../settings.ts';
 import { castRequest, errorMessage, type Action, type HostState, type Mode } from '../shared/proto.ts';
 import { hostState, onHostState, onSessionEnded, refresh, send, startHost, type Sent } from './host.ts';
-import { dropTab, getTab, resetTab, updateTab, type TabState } from './state.ts';
+import { dropTab, getTab, resetTab, setSession, updateTab, type TabState } from './state.ts';
 
 // ---- Private windows (REQ-PRV-010) ----
 
@@ -64,7 +64,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // ---- Stream detection (REQ-DET-002, ARCHITECTURE.md §3.2) ----
 
-interface Pending {
+interface Pending extends Doc {
   url: string;
   frameId: number;
   time: number;
@@ -78,7 +78,7 @@ const WATCH: chrome.webRequest.RequestFilter = {
 
 onRequestHeaders((d) => {
   if (d.tabId < 0) return;
-  const entry = () => ({ url: d.url, frameId: d.frameId, time: d.timeStamp, headers: filterHeaders(d.requestHeaders) });
+  const entry = () => ({ url: d.url, frameId: d.frameId, docId: d.documentId, origin: origin(requestDocument(d)), time: d.timeStamp, headers: filterHeaders(d.requestHeaders) });
   // A private tab with the setting off: the headers are not even held in memory (R4). A tab that is not known yet:
   // only learn its private state. The headers of this one request are not kept (L7).
   const ok = allowedNow(d.tabId);
@@ -95,7 +95,7 @@ chrome.webRequest.onHeadersReceived.addListener(
     const kind = classify(p.url, type);
     if (!kind) return;
     console.debug('sjurygg2go: stream', kind, logUrl(p.url));
-    void write(d.tabId, (s) => ({ ...s, streams: addStream(s.streams, { ...p, kind }) }));
+    void write(d.tabId, (s) => ({ ...s, streams: addStream(s.streams, { ...p, kind }, s.frames) }));
   },
   WATCH,
   ['responseHeaders'],
@@ -174,16 +174,18 @@ chrome.runtime.onConnect.addListener((port) => {
   const tabId = tab.id;
   incognito.set(tabId, tab.incognito);
   const senderOrigin = origin(port.sender?.url);
+  const doc: Doc = { docId: port.sender?.documentId, origin: senderOrigin };
   // The background gets the events in the order of the browser: the new page first, then the ports of its frames.
   const page = pages.get(tabId) ?? 0;
   // A report that waits for the browser must not bring back the state of a frame that went away.
   let closed = false;
+  let reported = false;
   port.onMessage.addListener(async (m: { type?: string; url?: unknown; videos?: unknown; hosts?: unknown; playlists?: unknown; id?: unknown }) => {
     if (m?.type === 'videos' && Array.isArray(m.videos)) {
       // Boundary C2 (L6): the frame URL must have the origin that the browser gives for the sender.
       if (origin(str(m.url)) !== senderOrigin) return console.warn('sjurygg2go: frame URL of another origin');
       if (!(await mayReport(tabId, senderOrigin)) || closed) return;
-      const frame = cleanFrame(m.url, m.videos, m.hosts, sourceHost(senderOrigin));
+      const frame = { ...cleanFrame(m.url, m.videos, m.hosts, sourceHost(senderOrigin)), ...doc };
       // REQ-DET-002: the playlists of the resource list, only from a frame of an allowed site. activeTab alone is no
       // grant (REQ-PRV-002).
       // A late report of the old page after a navigation: its playlists loaded before the reset, and they must not
@@ -192,12 +194,24 @@ chrome.runtime.onConnect.addListener((port) => {
       const old = page !== (pages.get(tabId) ?? 0);
       let found = cleanPlaylists(m.playlists, frameId, frame.url).filter((x) => !old || x.time >= (resetAt.get(tabId) ?? 0));
       if (found.length && !(await chrome.permissions.contains({ origins: [sitePattern(frame.url)!] }))) found = [];
-      await write(tabId, (s) => ({
-        ...s,
-        url: frameId === 0 ? frame.url : s.url,
-        frames: putFrame(s.frames, frameId, frame),
-        streams: found.reduce(addStream, s.streams),
-      }));
+      let again = false;
+      await write(tabId, (s) => {
+        // The document can go away during each wait above: `closed` counts at the time of the write.
+        if (closed) return;
+        // The first report of a top document: the other frames can be of the page before. Firefox keeps the port of a
+        // page in the back/forward cache open, so no disconnect removes them. The frames of this page report again.
+        const others = frameId === 0 && !reported ? {} : s.frames;
+        again = others !== s.frames && Object.keys(s.frames).length > 0;
+        reported = true;
+        const frames = putFrame(others, frameId, frame);
+        return {
+          ...s,
+          url: frameId === 0 ? frame.url : s.url,
+          frames,
+          streams: found.reduce((list, x) => addStream(list, { ...x, ...doc }, frames), s.streams),
+        };
+      });
+      if (again) void chrome.tabs.sendMessage(tabId, { type: 'rescan' }).catch(() => {});
       // The menu is ready before the right-click (R5): Chromium cannot change a menu that is open.
       await updateMenu(tabId);
     } else if (m?.type === 'menu') {
@@ -243,25 +257,27 @@ function syncContentScripts(): Promise<void> {
 chrome.permissions.onAdded.addListener(() => void syncContentScripts());
 chrome.permissions.onRemoved.addListener(async () => {
   await syncContentScripts();
-  // Forget the tabs of the sites that are no longer allowed. Their content scripts run until the page goes:
-  // stop them first, or the next video event writes the state again (browser test IT-PRV-003).
+  // Forget the tabs of the sites that are no longer allowed. Their content scripts run until the page goes: stop them
+  // too. No wait for the answer: a page can block its content script. `mayReport` refuses a later report.
   const keys = Object.keys(await chrome.storage.session.get()).filter((k) => k.startsWith('tab:'));
   for (const k of keys) {
     const tabId = Number(k.slice(4));
     if (await siteAllowed(tabId)) {
       // A frame of another site ("Allow these sites too") that is no longer allowed: stop it and forget it.
       for (const [fid, f] of Object.entries((await getTab(tabId)).frames)) {
-        const pattern = sitePattern(f.url);
+        // The origin that the browser gave, not the URL of the report: a URL over MAX_URL is empty there. A frame with
+        // no site of its own (sandbox, srcdoc) counts as the page.
+        const pattern = sitePattern(f.origin ?? '');
         if (fid === '0' || !pattern || (await chrome.permissions.contains({ origins: [pattern] }))) continue;
-        await chrome.tabs.sendMessage(tabId, { type: 'stop' }, { frameId: Number(fid) }).catch(() => {});
+        void chrome.tabs.sendMessage(tabId, { type: 'stop' }, { frameId: Number(fid) }).catch(() => {});
         await write(tabId, (s) => {
           const { [fid]: _gone, ...frames } = s.frames;
-          return { ...s, frames };
+          return { ...s, frames, streams: s.streams.filter((x) => String(x.frameId) !== fid) };
         });
       }
       continue;
     }
-    await chrome.tabs.sendMessage(tabId, { type: 'stop' }).catch(() => {});
+    void chrome.tabs.sendMessage(tabId, { type: 'stop' }).catch(() => {});
     void dropTab(tabId);
   }
 });
@@ -411,8 +427,9 @@ function clearBadge(tabId: number): Promise<unknown> {
 /**
  * Sends the cast to the host. Gives the error code ('' when the host took it) and its detail. A cast that started is
  * linked to its tab. With `remember`, the choice of the busy-TV sheet becomes the sjurygg setting (REQ-UI-020).
+ * `shown`: the source that the popup showed (`sourceKey`). The page can change the source after that: then no cast.
  */
-async function cast(tabId: number, frameId: number, videoId: number, deviceId: string, mode: Mode = 'ask', remember = false): Promise<Sent> {
+async function cast(tabId: number, frameId: number, videoId: number, deviceId: string, mode: Mode = 'ask', remember = false, shown?: string): Promise<Sent> {
   if (!(await tabAllowed(tabId))) return { code: 'private', detail: '' };
   const s = await getTab(tabId);
   const frame = s.frames[frameId];
@@ -420,6 +437,7 @@ async function cast(tabId: number, frameId: number, videoId: number, deviceId: s
   if (!frame || !found) return { code: 'no_video', detail: '' };
   const video = withTitle(found, frameId, frame.url, await chrome.tabs.get(tabId).catch(() => undefined));
   const src = sourceOf(video, frameId, frame, s.streams, (await getSettings()).allowCapture);
+  if (shown !== undefined && shown !== sourceKey(src)) return { code: 'source_changed', detail: '' };
   // Never log the headers (§8.2).
   console.info('sjurygg2go: cast', src.kind, 'url' in src ? logUrl(src.url) : '', 'to', deviceId, mode);
   // REQ-CST-001: the position of the tab video now. The last report can be minutes old.
@@ -482,7 +500,7 @@ function editLinks(fn: (l: Record<string, CastLink>) => void): Promise<unknown> 
       const l = await getLinks();
       const old = JSON.stringify(l);
       fn(l);
-      if (JSON.stringify(l) !== old) await chrome.storage.session.set({ casts: l });
+      if (JSON.stringify(l) !== old) await setSession({ casts: l });
     })
     .catch((e) => console.warn('sjurygg2go: casts', String(e)));
   return linkQueue;
@@ -534,7 +552,7 @@ chrome.runtime.onMessage.addListener((m: { type?: string } & Record<string, unkn
   if (m.type === 'cast') {
     // The popup asks itself (REQ-UI-020): no dialog mode from a page.
     const mode: Mode = m.mode === 'append' || m.mode === 'replace' ? m.mode : 'ask';
-    void cast(num(m.tabId), num(m.frameId), num(m.videoId), str(m.deviceId), mode, m.remember === true).then(reply);
+    void cast(num(m.tabId), num(m.frameId), num(m.videoId), str(m.deviceId), mode, m.remember === true, str(m.shown)).then(reply);
     return true;
   }
   if (m.type === 'refresh') {

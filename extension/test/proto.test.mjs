@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { HEADER_NAMES, HOST_NAME, MAX_URL, VERSION, castRequest, connOf, errorMessage, isHostMessage, putSession } from '../src/shared/proto.ts';
+import { MAX_HEADER_VALUE } from '../src/shared/headers.ts';
 
 const rust = (file) => readFileSync(new URL(`../../host/src/${file}`, import.meta.url), 'utf8');
 
@@ -14,6 +15,8 @@ test('constants are the same as in the host', () => {
   assert.deepEqual(JSON.parse(`[${names}]`), [...HEADER_NAMES]);
   assert.match(src, /pub const MAX_URL: usize = 8 \* 1024;/);
   assert.equal(MAX_URL, 8 * 1024);
+  assert.match(src, /pub const MAX_HEADER_VALUE: usize = 16 \* 1024;/);
+  assert.equal(MAX_HEADER_VALUE, 16 * 1024);
   assert.match(src, /pub const VERSION: u8 = 1;/);
   assert.equal(VERSION, 1);
   assert.match(rust('install.rs'), new RegExp(`HOST_NAME: &str = "${HOST_NAME.replaceAll('.', '\\.')}"`));

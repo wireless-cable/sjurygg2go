@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>MSE with no playlist</title>
+<!-- IT-DET-002: a video through MediaSource (blob: URL) that loads its one segment with no playlist. The extension
+     has no stream URL for it, so each stream that the popup shows here came from another document. -->
+<video title="No playlist" width="640" height="360" muted loop></video>
+<script>
+const v = document.querySelector('video');
+const ms = new MediaSource();
+v.src = URL.createObjectURL(ms);
+ms.addEventListener('sourceopen', async () => {
+  const sb = ms.addSourceBuffer('video/webm; codecs="vp8"');
+  sb.addEventListener('updateend', () => { ms.endOfStream(); v.play(); }, { once: true });
+  sb.appendBuffer(await (await fetch('/media/seg0.webm')).arrayBuffer());
+});
+</script>

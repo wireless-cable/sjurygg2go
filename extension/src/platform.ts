@@ -33,6 +33,9 @@ export function onMenuShown(fn: (info: MenusShownInfo, tab: chrome.tabs.Tab) => 
 }
 
 type Details = Parameters<Parameters<typeof chrome.webRequest.onBeforeSendHeaders.addListener>[0]>[0];
+
+/** The URL or the origin of the document that sent a request: `documentUrl` on Firefox, `initiator` on Chromium. */
+export const requestDocument = (d: Details): string | undefined => (d as { documentUrl?: string }).documentUrl ?? d.initiator;
 type HeadersFn = (d: Details) => void;
 
 /**

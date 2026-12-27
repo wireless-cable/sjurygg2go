@@ -122,7 +122,10 @@ input[type="radio"]:focus-visible, .switch:focus-visible { outline-offset: 2px; 
 details.dim summary { cursor: pointer; }
 details.dim p { overflow-wrap: anywhere; margin-top: 4px; }
 /* The lists fold under the cast of the tab (mockup 2A), and the busy-TV sheet (mockup 4A) */
-.popup details.more { display: flex; flex-direction: column; gap: 8px; }
+/* Margins, not flex and gap: the browser puts the content of <details> in a box of its own. */
+.popup details.more > :not(summary) + * { margin-top: 8px; }
+.popup details.more > :not(summary) + .section { margin-top: 12px; }
+.popup details.more > :not(summary) + .hint { margin-top: 2px; }
 .popup details.more > summary { cursor: pointer; color: var(--accent); padding: 4px 2px; }
 .popup details.more[open] > summary { margin-bottom: 8px; }
 .popup .cast-note { margin: 0 2px; }
